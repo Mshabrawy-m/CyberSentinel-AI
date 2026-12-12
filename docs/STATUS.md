@@ -1,0 +1,90 @@
+# STATUS — single source of truth
+
+## للإنسان (Human notes)
+- لو الـagent خلصت توكناته: افتح شات جديد والصق **RESUME PROMPT** تحت. خلاص، كل الحالة هنا.
+- لو الملف ده قديم: قوله "Update docs/STATUS.md from the git log and current repo state, commit, then stop."
+- بعد كل مهمة راجع إن فيه commit واختبارات خضرا قبل ما تكمل.
+- لو حصل لخبطة: `git log --oneline` + آخر Handoff block هنا هما المرجع.
+
+## RESUME PROMPT (paste into a new agent chat)
+Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
+
+## Snapshot
+Day: 0 | Phase: 0 planning | Last green commit: none (docs-only; checks not run) | Deployed URL: none | Last gate passed: none
+
+## NEXT ACTION
+**P0-5** — Verify platform limits using web search; record results in `docs/ADR-001-platform-limits.md`.
+
+## Task board (35-day plan; source: Addendum §14)
+### Phase 0 — Planning (D1)
+- [x] P0-1 PROJECT_SPECIFICATION.md
+- [x] P0-2 FEATURE_BACKLOG.md (label MVP / STRETCH, per Addendum §2)
+- [x] P0-3 ACCEPTANCE_CRITERIA.md (measurable, per module)
+- [x] P0-4 PROJECT_ROADMAP.md (link to Addendum §14; no duplication)
+- [ ] P0-5 ADR-001 platform limits verified (Addendum §15) — mark each item verified/unknown
+### Phase 1 — Repo & env (D1–2)
+- [ ] P1-1 git init, `.gitignore`, folder skeleton (Blueprint §11 + Addendum §13)
+- [ ] P1-2 Python 3.12 venv, pinned `requirements.txt` + `requirements-dev.txt`
+- [ ] P1-3 ruff + pytest config, first passing test
+- [ ] P1-4 `.streamlit/config.toml` (maxUploadSize=20, minimal toolbar, theme from DESIGN_GUIDE), `secrets.toml.example`, `.env.example`
+- [ ] P1-5 GitHub Actions: ruff + pytest
+- [ ] P1-6 Push to GitHub
+- [ ] P1-7 Minimal `app.py` with `st.navigation` (sections per DESIGN_GUIDE) + AppTest smoke test
+- [ ] P1-8 Install Streamlit skills: `npx skills add streamlit/agent-skills -s developing-with-streamlit` (or clone `github.com/streamlit/agent-skills`, copy `developing-with-streamlit` into `.claude/skills/`); keep `frontend-design` already present
+### Phase 2 — Models (D3–5)
+- [ ] P2-1 Pydantic models: Project, Asset(+tester_ips), Evidence, Finding, SecurityEvent, Alert, Incident, Correlation, AgentRun, AuditLog
+- [ ] P2-2 Stable-ID + content-hash utilities
+- [ ] P2-3 Repository interface + InMemoryRepository
+- [ ] P2-4 Validation tests (reject malformed)
+- [ ] P2-5 **Deploy skeleton to Streamlit Cloud (Day 3)** — record URL here
+### Phase 3–4 — UI foundation, projects, assets, bundle, gate (D3–8)
+- [ ] P3-1 Theme + CSS (DESIGN_GUIDE) · [ ] P3-2 page shells (honest empty states) · [ ] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
+- [ ] P4-1 Project CRUD · [ ] P4-2 Asset CRUD + criticality + scope + tester IPs · [ ] P4-3 Project Bundle export/import (+round-trip test) · [ ] P4-4 Passcode gate · [ ] P4-5 import history
+- [ ] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud
+### Phase 5 — Pentest import (D9–13)
+- [ ] P5-1 Nmap XML · [ ] P5-2 ZAP JSON · [ ] P5-3 ZAP XML · [ ] P5-4 generic CSV/JSON + field mapping · [ ] P5-5 dedup · [ ] P5-6 malicious-XML/security tests · [ ] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
+### Phase 6 — Vulnerability & risk (D12–16)
+- [ ] P6-1 CVE extraction · [ ] P6-2 CVSS 3.1 calculator (+reference vectors) · [ ] P6-3 priority score + breakdown · [ ] P6-4 lifecycle · [ ] P6-5 vulnerability pages
+### Phase 7 — SOC ingestion (D14–18)
+- [ ] P7-1 CLF parser · [ ] P7-2 CSV/JSON · [ ] P7-3 auth.log · [ ] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [ ] P7-6 batching/limits/dedup · [ ] P7-7 asset binding + tester-IP tagging
+- [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
+### Phase 8 — Detection (D17–21)
+- [ ] P8-1 rule schema + YAML loader · [ ] P8-2 engine (threshold/window/group_by) · [ ] P8-3 R001–R012 · [ ] P8-4 replay/determinism test · [ ] P8-5 precision/recall on labels
+### Phase 9 — Alerts & incidents (D20–23)
+- [ ] P9-1 alert triage/severity · [ ] P9-2 grouping · [ ] P9-3 incident lifecycle + timeline + notes · [ ] P9-4 audit log
+### Phase 10 — MITRE (D22–24)
+- [ ] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` · [ ] P10-2 mapping service · [ ] P10-3 coverage matrix · [ ] P10-4 technique search
+- [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
+### Phase 11 — Red-to-Blue (D24–28)
+- [ ] P11-1 `config/correlation.yaml` · [ ] P11-2 engine (Addendum §9) · [ ] P11-3 12-scenario fixture matrix · [ ] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
+- [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
+### Phase 12 — AI (D28–32)
+- [ ] P12-1 redaction module · [ ] P12-2 Groq provider + structured output + retry/backoff · [ ] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [ ] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
+- [ ] **GATE E (D32)** tag `gate-e`; STRETCH (only if passed): split into agents 4–7
+### Phase 13 — Reports, security, eval, deploy (D31–35)
+- [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [ ] P13-4 upload+prompt-injection security review · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
+- [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
+
+## Session log (newest first; one line each)
+| Date | Task | Result | Commit |
+|---|---|---|---|
+| 2026-12-12 | P0-1–P0-4 | Planning docs created; docs-only checks not run | docs: phase 0 planning documents |
+
+## Decisions / ADRs (link or one-liners)
+- v2.1 addendum decisions are frozen; changes need an ADR line here.
+
+## Blockers / known issues
+- none
+
+## Handoff block (agent fills when stopping mid-task or >70% context)
+- Task in progress: 
+- Branch / last commit: 
+- Done so far: 
+- Remaining steps: 
+- Files touched: 
+- Gotchas / failing tests: 
+
+
+
+
+
