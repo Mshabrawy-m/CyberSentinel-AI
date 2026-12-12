@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 0 | Phase: 0 planning | Last green commit: none (docs-only; checks not run) | Deployed URL: none | Last gate passed: none
+Day: 1 | Phase: 0 complete | Last green commit: none (docs-only; checks not run) | Deployed URL: none | Last gate passed: none
 
 ## NEXT ACTION
-**P0-5** — Verify platform limits using web search; record results in `docs/ADR-001-platform-limits.md`.
+**P1-1** — Initialize repository metadata, `.gitignore`, and the folder skeleton (Blueprint §11 + Addendum §13).
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -21,7 +21,7 @@ Day: 0 | Phase: 0 planning | Last green commit: none (docs-only; checks not run)
 - [x] P0-2 FEATURE_BACKLOG.md (label MVP / STRETCH, per Addendum §2)
 - [x] P0-3 ACCEPTANCE_CRITERIA.md (measurable, per module)
 - [x] P0-4 PROJECT_ROADMAP.md (link to Addendum §14; no duplication)
-- [ ] P0-5 ADR-001 platform limits verified (Addendum §15) — mark each item verified/unknown
+- [x] P0-5 ADR-001 platform limits verified (Addendum §15) — mark each item verified/unknown
 ### Phase 1 — Repo & env (D1–2)
 - [ ] P1-1 git init, `.gitignore`, folder skeleton (Blueprint §11 + Addendum §13)
 - [ ] P1-2 Python 3.12 venv, pinned `requirements.txt` + `requirements-dev.txt`
@@ -69,6 +69,7 @@ Day: 0 | Phase: 0 planning | Last green commit: none (docs-only; checks not run)
 | Date | Task | Result | Commit |
 |---|---|---|---|
 | 2026-12-12 | P0-1–P0-4 | Planning docs created; docs-only checks not run | docs: phase 0 planning documents |
+| 2026-12-12 | P0-5 | Platform limits researched; unknowns and design changes recorded | docs: ADR-001 platform limits |
 
 ## Decisions / ADRs (link or one-liners)
 - v2.1 addendum decisions are frozen; changes need an ADR line here.
@@ -83,6 +84,8 @@ Day: 0 | Phase: 0 planning | Last green commit: none (docs-only; checks not run)
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
+
 
 
 

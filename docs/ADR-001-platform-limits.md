@@ -1,0 +1,57 @@
+# ADR-001: Platform Limits
+
+**Status:** P0-5 research complete  
+**Verified on:** 2026-12-12  
+**Decision scope:** Record official documentation findings; no platform code or blueprint changes in this ADR.
+
+Each evidence link was checked on the date above. `UNKNOWN` means the named official source does not establish a current, fixed value or the account-specific detail needed; no number is inferred.
+
+## 1. Streamlit Community Cloud Free
+
+**Decision — PARTLY VERIFIED; current allocated RAM/CPU UNKNOWN.** Use Community Cloud's GitHub-backed deployment. Keep the project’s 20 MB per-file upload cap as an application setting. Treat the 800 MB RAM figure as an internal design target, not as a documented provider quota. Expect hibernation after inactivity and plan to redeploy on an actively supported Python version.
+
+**Evidence — checked 2026-12-12.** [Community Cloud resource and hibernation documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) publishes approximate CPU resources of 0.078–2 cores and memory of 690 MB–2.7 GB, explicitly dated “as of February 2024”; it says limits may change at any time. Therefore, these are historical approximate figures, not a verified current allocation for this app. The same page says apps without traffic for 12 hours sleep. [Deployment docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) state all released Python versions still receiving security updates are supported, and Python 3.12 is the default; a version can be selected during deployment. [Sharing docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app) confirm app privacy inherits GitHub repository privacy, private apps can use an email viewer list, and only one private app is allowed per account. [Upload configuration docs](https://docs.streamlit.io/develop/api-reference/configuration/config.toml) set `server.maxUploadSize` to 200 MB by default; [the Cloud upload guidance](https://docs.streamlit.io/knowledge-base/deploy/increase-file-uploader-limit-streamlit-cloud) says configure it in the repository’s `.streamlit/config.toml`. [Dependency docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) require a Python requirements file for app dependencies, recommend `requirements.txt`, and say Streamlit itself is preinstalled unless a version needs pinning. [Manage app docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) recommend pinning Streamlit to avoid unplanned upgrades. Exact current CPU/RAM allocation for a specific Free app: **UNKNOWN**.
+
+**Impact on our design.** Keep `server.maxUploadSize = 20` as a stricter project cap. Keep Python 3.12 selected and pin runtime dependencies. Use a private GitHub repository and viewer allowlist if private access is needed; limit is one private app. Project Bundle export/import remains necessary because the app sleeps and session state is not durable. Measure memory on the deployed app instead of treating 800 MB as a guaranteed Cloud ceiling.
+
+## 2. Groq Free tier
+
+**Decision — model catalog and schema modes VERIFIED; free-plan model eligibility and exact account rate limits UNKNOWN.** Use a model adapter and make the selected model configurable. The official docs’ current static catalog is listed below; query the Models API at deployment/runtime for the live account model list. Do not set retry or throughput assumptions from Developer plan numbers.
+
+**Evidence — checked 2026-12-12.** Groq’s [Supported Models](https://console.groq.com/docs/models) page lists these production model IDs: `llama-3.1-8b-instant`, `llama-3.3-70b-versatile`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `whisper-large-v3`, `whisper-large-v3-turbo`; and preview IDs: `canopylabs/orpheus-arabic-saudi`, `canopylabs/orpheus-v1-english`, `meta-llama/llama-prompt-guard-2-22m`, `meta-llama/llama-prompt-guard-2-86m`, `meta-models/muse-spark-open`, `minimaxai/minimax-m2.7`, `openai/gpt-oss-safeguard-20b`, `qwen/qwen3.8-27b`. The page says the Models API returns the live list. Catalog inclusion does not establish Free-tier entitlement; which of these are enabled for a given Free account is **UNKNOWN**.
+
+The [rate limits page](https://console.groq.com/docs/rate-limits) defines RPM, RPD, TPM, and TPD, but states exact current limits are available on the organization’s Limits page and may vary. Its documentation also notes a Free Plan Limits selector, but the retrievable table here exposes Developer-plan values only. Free-tier RPM/TPM/daily limits for this project: **UNKNOWN**. No Developer-plan values are substituted for them.
+
+The [Structured Outputs guide](https://console.groq.com/docs/structured-outputs) lists strict JSON Schema mode for `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and `meta-models/muse-spark-open`. Best-effort schema mode is listed for those four plus `openai/gpt-oss-safeguard-20b`. Other models can use JSON Object mode, which guarantees JSON syntax but not schema adherence. Strict mode requires every property to be required and `additionalProperties: false`; structured outputs do not support streaming or tool use.
+
+**Impact on our design.** Treat LLM as optional and preserve the no-key deterministic workflow. Validate every response against Pydantic schemas and evidence-ID rules. Make requests small, bounded, and resilient to 429 responses; read live rate-limit headers and account Limits settings during deployment. Use strict structured output only for a supported model, otherwise validate best-effort JSON locally.
+
+## 3. Streamlit version and agent skills
+
+**Decision — VERIFIED.** Pin Streamlit to `1.68.0` based on the latest stable release listed on the check date. The Streamlit agent skills are bundled in the package.
+
+**Evidence — checked 2026-12-12.** [Streamlit release notes](https://docs.streamlit.io/develop/quick-reference/release-notes) identify **1.68.0**, released December 1, 2026, as latest. The same notes say Streamlit bundles developing-with-streamlit skills in its pip package beginning with 1.58.0 and that those skills update with Streamlit.
+
+**Impact on our design.** Pin `streamlit==1.68.0` in the deployment requirements, then use the skills bundled with that installed version. Recheck the release notes before pinning if implementation starts on a later date.
+
+## 4. ZAP traditional reports
+
+**Decision — VERIFIED.** Support the traditional JSON and XML report shapes and the documented field names below.
+
+**Evidence — checked 2026-12-12.** ZAP’s [report template list](https://www.zaproxy.org/docs/desktop/addons/report-generation/templates/) identifies `traditional-json` and `traditional-xml`. The [Traditional JSON sample](https://www.zaproxy.org/docs/desktop/addons/report-generation/report-traditional-json/) has `site[]` → `alerts[]` → `instances[]`; alert fields include `pluginid`, `alert`, `name`, `riskcode`, `confidence`, `solution`, `reference`, `cweid`, and `wascid`; instance fields include `uri`, `method`, `param`, `attack`, and `evidence`. The [Traditional XML sample](https://www.zaproxy.org/docs/desktop/addons/report-generation/report-traditional-xml/) has root `OWASPZAPReport`, then `site` → `alerts` → `alertitem` → `instances` → `instance`, with corresponding element names such as `pluginid`, `alert`, `name`, `riskcode`, `confidence`, `uri`, `method`, `param`, `attack`, and `evidence`.
+
+**Impact on our design.** The existing ZAP JSON/XML parser scope matches the official structures. Keep bounded, safe XML parsing and tolerate optional fields and multiple instances per alert.
+
+## 5. Loghub Apache and OpenSSH dataset terms
+
+**Decision — VERIFIED.** Loghub does not grant an Apache-2.0 license to these datasets. Its collection-level notice allows research/academic use subject to attribution and preservation of its notice.
+
+**Evidence — checked 2026-12-12.** The Loghub [LICENSE](https://github.com/logpai/loghub/blob/master/LICENSE) says datasets are freely available for research or academic work; users/distributors must refer to the Loghub repository, cite the Loghub paper where applicable, and include the notice in dataset copies. The [Apache dataset README](https://github.com/logpai/loghub/blob/master/Apache/README.md) identifies its Apache server error log; the [OpenSSH dataset README](https://github.com/logpai/loghub/blob/master/OpenSSH/README.md) identifies lab-collected OpenSSH logs. Both are in the collection covered by that license notice. Loghub also says logs are not sanitized/anonymized wherever possible.
+
+**Impact on our design.** Use these fixtures only for academic/research evaluation; retain the Loghub notice and citation in any redistributed dataset copies. Inspect and sanitize records before displaying or sending any data to an LLM.
+
+## Design changes required
+
+- **Addendum §1 — RAM budget:** amend the wording so `≤800 MB peak` is explicitly an internal engineering target, not a verified Streamlit Free allocation. The only published figures found are approximate historical values (690 MB minimum–2.7 GB maximum, as of February 2024); current per-app allocation remains unknown. Require measurement against the deployed app before treating a budget as accepted.
+- **Addendum §1 — privacy:** replace “Public by default” with the documented rule: app privacy inherits GitHub repository visibility; a private app supports email-invited viewers, with one private app per account. No change is required to the intentional 20 MB upload cap; it is configurable app policy, not a verified Cloud hard limit.
+- **No other Addendum amendment identified from the verified items.** Streamlit’s released Python support includes the selected 3.12; structured LLM calls remain optional; ZAP formats align; Loghub terms add attribution and research-use constraints for those fixtures.
