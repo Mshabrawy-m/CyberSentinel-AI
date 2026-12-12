@@ -1,0 +1,24 @@
+[client]
+toolbarMode = "minimal"
+
+[server]
+maxUploadSize = 20
+
+[theme]
+base = "light"
+primaryColor = "#1E2A38"
+backgroundColor = "#F6F4EF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1E2127"
+linkColor = "#1E2A38"
+borderColor = "#D9D5CA"
+codeBackgroundColor = "#ECE9E1"
+codeTextColor = "#1E2127"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+headingFont = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+baseFontSize = 15
+baseFontWeight = 400
+baseRadius = "4px"
+showWidgetBorder = true
+showSidebarBorder = true
