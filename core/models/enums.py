@@ -1,0 +1,60 @@
+"""Controlled vocabulary used by the domain models."""
+
+from enum import StrEnum
+
+
+class Criticality(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class Severity(StrEnum):
+    INFO = "info"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class FindingKind(StrEnum):
+    VULNERABILITY = "vulnerability"
+    EXPOSURE = "exposure"
+
+
+class FindingStatus(StrEnum):
+    OPEN = "open"
+    TRIAGED = "triaged"
+    ACCEPTED = "accepted"
+    FALSE_POSITIVE = "false_positive"
+    FIXED = "fixed"
+
+
+class AlertStatus(StrEnum):
+    NEW = "new"
+    ACKNOWLEDGED = "acknowledged"
+    INVESTIGATING = "investigating"
+    RESOLVED = "resolved"
+    FALSE_POSITIVE = "false_positive"
+
+
+class IncidentStatus(StrEnum):
+    OPEN = "open"
+    INVESTIGATING = "investigating"
+    CONTAINED = "contained"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class CorrelationState(StrEnum):
+    NO_RELATED_EVIDENCE = "no_related_evidence"
+    POTENTIALLY_RELATED = "potentially_related"
+    CORROBORATED = "corroborated"
+    CONFIRMED = "confirmed"
+
+
+class AgentRunStatus(StrEnum):
+    STARTED = "started"
+    COMPLETED = "completed"
+    FAILED = "failed"

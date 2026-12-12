@@ -1,0 +1,205 @@
+"""Pydantic schemas for persisted CyberSentinel domain entities."""
+
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from core.models.common import StrictIP, ensure_utc, utc_now
+from core.models.enums import (
+    AgentRunStatus,
+    AlertStatus,
+    CorrelationState,
+    Criticality,
+    FindingKind,
+    FindingStatus,
+    IncidentStatus,
+    Severity,
+)
+
+Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+CveId = Annotated[str, StringConstraints(pattern=r"^CVE-\d{4}-\d{4,}$")]
+NonEmptyString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+        str_strip_whitespace=True,
+        validate_assignment=True,
+    )
+
+
+class Project(StrictModel):
+    id: NonEmptyString
+    name: NonEmptyString
+    description: str = ""
+    created_at: datetime = Field(default_factory=utc_now)
+
+    @field_validator("created_at")
+    @classmethod
+    def created_at_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class Asset(StrictModel):
+    id: NonEmptyString
+    project_id: NonEmptyString
+    name: NonEmptyString
+    type: NonEmptyString
+    ips: list[StrictIP] = Field(default_factory=list)
+    hostnames: list[NonEmptyString] = Field(default_factory=list)
+    base_url: AnyHttpUrl | None = None
+    criticality: Criticality
+    in_scope: bool = True
+    tester_ips: list[StrictIP] = Field(default_factory=list)
+
+
+class Evidence(StrictModel):
+    id: NonEmptyString
+    source_id: NonEmptyString | None = None
+    source_file: NonEmptyString
+    content_hash: Sha256Hex
+    locator: NonEmptyString
+
+
+class Finding(StrictModel):
+    id: NonEmptyString
+    asset_id: NonEmptyString
+    title: NonEmptyString
+    description: str = ""
+    kind: FindingKind
+    source: NonEmptyString
+    severity: Severity
+    base_score: float = Field(ge=0, le=10)
+    cvss_vector: NonEmptyString | None = None
+    cve_list: list[CveId] = Field(default_factory=list)
+    evidence_ids: list[NonEmptyString] = Field(min_length=1)
+    dedup_key: Sha256Hex
+    status: FindingStatus = FindingStatus.OPEN
+
+
+class SecurityEvent(StrictModel):
+    id: NonEmptyString
+    ts: datetime
+    original_ts: datetime | None = None
+    tz_assumed: bool = False
+    src_ip: StrictIP | None = None
+    dest_ip: StrictIP | None = None
+    user: str | None = None
+    method: str | None = None
+    uri: str | None = None
+    status: int | None = Field(default=None, ge=100, le=599)
+    ua: str | None = None
+    source_id: NonEmptyString
+    tags: set[NonEmptyString] = Field(default_factory=set)
+
+    @field_validator("ts")
+    @classmethod
+    def timestamp_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+    @model_validator(mode="after")
+    def naive_original_timestamp_must_be_flagged(self) -> "SecurityEvent":
+        if self.original_ts is not None:
+            is_naive = self.original_ts.tzinfo is None or self.original_ts.utcoffset() is None
+            if is_naive and not self.tz_assumed:
+                raise ValueError("naive original_ts requires tz_assumed=True")
+            if not is_naive:
+                ensure_utc(self.original_ts)
+        return self
+
+
+class Alert(StrictModel):
+    id: NonEmptyString
+    rule_id: NonEmptyString
+    rule_version: NonEmptyString
+    event_ids: list[NonEmptyString] = Field(min_length=1)
+    evidence_ids: list[NonEmptyString] = Field(min_length=1)
+    severity: Severity
+    status: AlertStatus = AlertStatus.NEW
+
+
+class Incident(StrictModel):
+    id: NonEmptyString
+    title: NonEmptyString
+    severity: Severity
+    status: IncidentStatus = IncidentStatus.OPEN
+    created_at: datetime = Field(default_factory=utc_now)
+    alert_ids: list[NonEmptyString] = Field(default_factory=list)
+
+    @field_validator("created_at")
+    @classmethod
+    def created_at_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class CorrelationScore(StrictModel):
+    time: int = Field(ge=0, le=20)
+    indicators: int = Field(ge=0, le=25)
+    pattern: int = Field(ge=0, le=25)
+    independent_sources: int = Field(ge=0, le=20)
+    penalty: int = Field(ge=-20, le=0)
+
+    @property
+    def total(self) -> int:
+        return self.time + self.indicators + self.pattern + self.independent_sources + self.penalty
+
+
+class Correlation(StrictModel):
+    id: NonEmptyString
+    finding_id: NonEmptyString
+    event_ids: list[NonEmptyString] = Field(default_factory=list)
+    state: CorrelationState
+    score: int = Field(ge=0, le=100)
+    score_breakdown: CorrelationScore
+    known: list[str] = Field(default_factory=list)
+    unknown: list[str] = Field(default_factory=list)
+    not_proven: list[str] = Field(default_factory=list)
+    evidence_ids: list[NonEmptyString] = Field(min_length=1)
+    analyst_approved: bool = False
+
+    @model_validator(mode="after")
+    def confirmed_state_requires_score_and_approval(self) -> "Correlation":
+        if self.state == CorrelationState.CONFIRMED and (
+            self.score < 80 or not self.analyst_approved
+        ):
+            raise ValueError("confirmed correlation requires score >= 80 and analyst approval")
+        return self
+
+
+class AgentRun(StrictModel):
+    id: NonEmptyString
+    agent_name: NonEmptyString
+    status: AgentRunStatus
+    input_ref: NonEmptyString
+    output: str | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+    @field_validator("created_at")
+    @classmethod
+    def created_at_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class AuditLog(StrictModel):
+    id: NonEmptyString
+    action: NonEmptyString
+    actor: NonEmptyString
+    timestamp: datetime = Field(default_factory=utc_now)
+    entity_id: NonEmptyString | None = None
+    details: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("timestamp")
+    @classmethod
+    def timestamp_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
