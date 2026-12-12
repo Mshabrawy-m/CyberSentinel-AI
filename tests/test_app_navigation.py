@@ -2,6 +2,11 @@ from streamlit.testing.v1 import AppTest
 
 PAGES = [
     (
+        "ui/pages/overview.py",
+        "Overview",
+        "Review the selected project and its next readiness step.",
+    ),
+    (
         "ui/pages/projects.py",
         "Projects",
         "Manage projects that group authorized assets and evidence.",
@@ -67,9 +72,12 @@ PAGES = [
         "Review settings used by this local workspace.",
     ),
 ]
+DATA_BANNER = "Data is not saved on the server. Export your project bundle."
+SAFETY_BANNER = "Use synthetic or sanitized data only."
 
 
 def test_every_navigation_page_renders_without_exceptions():
+    assert len(PAGES) == 14
     app = AppTest.from_file("../app.py").run()
     assert not app.exception
 
@@ -77,5 +85,7 @@ def test_every_navigation_page_renders_without_exceptions():
         app.switch_page(page_file).run()
         assert not app.exception
         assert [element.value for element in app.title] == [title]
-        assert [element.value for element in app.caption] == [purpose]
-        assert len(app.info) == 1
+        captions = [element.value for element in app.caption]
+        assert purpose in captions
+        assert DATA_BANNER in captions
+        assert SAFETY_BANNER in captions

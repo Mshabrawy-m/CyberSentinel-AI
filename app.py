@@ -8,6 +8,12 @@ load_styles()
 pages = {
     "Assess": [
         st.Page(
+            "ui/pages/overview.py",
+            title="Overview",
+            icon=":material/home:",
+            help="See the next step for the current assessment workspace.",
+        ),
+        st.Page(
             "ui/pages/projects.py",
             title="Projects",
             icon=":material/folder:",
@@ -95,4 +101,7 @@ pages = {
 }
 
 page = st.navigation(pages, position="top")
+with st.container(horizontal=True, gap="medium"):
+    st.caption("Data is not saved on the server. Export your project bundle.")
+    st.caption("Use synthetic or sanitized data only.")
 page.run()
