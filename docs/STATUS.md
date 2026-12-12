@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 1 | Phase: 0 complete | Last green commit: none (docs-only; checks not run) | Deployed URL: none | Last gate passed: none
+Day: 1 | Phase: 1 repo & env | Last green commit: chore: lint and test config | Deployed URL: none | Last gate passed: none
 
 ## NEXT ACTION
-**P1-1** — Initialize repository metadata, `.gitignore`, and the folder skeleton (Blueprint §11 + Addendum §13).
+**P1-4** — Add Streamlit config, secrets example, and environment example.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -23,9 +23,9 @@ Day: 1 | Phase: 0 complete | Last green commit: none (docs-only; checks not run)
 - [x] P0-4 PROJECT_ROADMAP.md (link to Addendum §14; no duplication)
 - [x] P0-5 ADR-001 platform limits verified (Addendum §15) — mark each item verified/unknown
 ### Phase 1 — Repo & env (D1–2)
-- [ ] P1-1 git init, `.gitignore`, folder skeleton (Blueprint §11 + Addendum §13)
-- [ ] P1-2 Python 3.12 venv, pinned `requirements.txt` + `requirements-dev.txt`
-- [ ] P1-3 ruff + pytest config, first passing test
+- [x] P1-1 git init, `.gitignore`, folder skeleton (Blueprint §11 + Addendum §13)
+- [x] P1-2 Python 3.12 venv, pinned `requirements.txt` + `requirements-dev.txt`
+- [x] P1-3 ruff + pytest config, first passing test
 - [ ] P1-4 `.streamlit/config.toml` (maxUploadSize=20, minimal toolbar, theme from DESIGN_GUIDE), `secrets.toml.example`, `.env.example`
 - [ ] P1-5 GitHub Actions: ruff + pytest
 - [ ] P1-6 Push to GitHub
@@ -68,6 +68,10 @@ Day: 1 | Phase: 0 complete | Last green commit: none (docs-only; checks not run)
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-12 | P1-3 | Ruff clean; pytest import test passes | chore: lint and test config |
+| 2026-12-12 | P1-2 | Python 3.12 venv and exact pins installed; pip check passes | chore: pinned dependencies |
+| 2026-12-12 | P1-1 | Ignore rules and package/data skeleton created | chore: repo skeleton |
+| 2026-12-12 | Step 1 | Addendum §1 RAM and privacy rows amended per ADR-001 | docs: amend addendum per ADR-001 |
 | 2026-12-12 | P0-1–P0-4 | Planning docs created; docs-only checks not run | docs: phase 0 planning documents |
 | 2026-12-12 | P0-5 | Platform limits researched; unknowns and design changes recorded | docs: ADR-001 platform limits |
 
@@ -84,6 +88,7 @@ Day: 1 | Phase: 0 complete | Last green commit: none (docs-only; checks not run)
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 
