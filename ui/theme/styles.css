@@ -8,22 +8,64 @@
   --cs-text: #1E2127;
   --cs-muted: #5F6670;
   --cs-ink: #1E2A38;
+  --cs-critical: #9F1239;
+  --cs-critical-bg: #F8E7EC;
+  --cs-high: #C2410C;
+  --cs-high-bg: #FCECE5;
+  --cs-medium: #B7791F;
+  --cs-medium-bg: #F7F0E2;
+  --cs-low: #3F6B8C;
+  --cs-low-bg: #E8EFF4;
+  --cs-info: #6B7280;
+  --cs-info-bg: #ECEEF0;
   --cs-font-ui: "IBM Plex Sans", system-ui, sans-serif;
   --cs-font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-body {
+html,
+body,
+[data-testid="stAppViewContainer"] {
+  background: var(--cs-bg);
+  color: var(--cs-text);
   font-family: var(--cs-font-ui);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-h1, h2, h3 {
+[data-testid="stSidebar"] {
+  background: var(--cs-sunken);
+  border-right: 1px solid var(--cs-border);
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+  border-color: var(--cs-border);
+  border-radius: 4px;
+}
+
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stDeployButton"],
+#MainMenu,
+footer {
+  display: none;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--cs-text);
   font-family: var(--cs-font-ui);
   font-weight: 600;
 }
 
-code, pre, kbd, samp {
+h1 { font-size: 24px; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; }
+
+code,
+pre,
+kbd,
+samp {
   font-family: var(--cs-font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -31,4 +73,9 @@ code, pre, kbd, samp {
 hr {
   border: 0;
   border-top: 1px solid var(--cs-border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--cs-ink);
+  outline-offset: 2px;
 }
