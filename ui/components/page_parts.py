@@ -1,0 +1,61 @@
+"""Reusable page structure and provenance presentation."""
+
+import re
+from collections.abc import Callable
+
+import streamlit as st
+
+_CSS_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def page_header(
+    title: str,
+    purpose: str,
+    *,
+    action_label: str | None = None,
+    on_action: Callable[[], None] | None = None,
+    key: str = "page",
+) -> None:
+    """Render a left-aligned title and purpose with a reserved action slot."""
+    if not _CSS_KEY.fullmatch(key):
+        raise ValueError("key must contain lowercase letters, digits, and hyphens")
+    title_column, action_column = st.columns([5, 1], vertical_alignment="top")
+    with title_column:
+        st.title(title)
+        st.caption(purpose)
+    with action_column:
+        if action_label is None:
+            st.empty()
+        else:
+            st.button(
+                action_label,
+                key=f"{key}-primary-action",
+                on_click=on_action,
+                disabled=on_action is None,
+                type="primary",
+            )
+
+
+def empty_state(message: str) -> None:
+    """Render one concise next-step message in a quiet bordered region."""
+    with st.container(border=True):
+        st.caption(message)
+
+
+def provenance_label(
+    detail: str,
+    *,
+    ai_generated: bool,
+    key: str,
+) -> None:
+    """Label output provenance, using a dashed rail for AI-generated content."""
+    if not _CSS_KEY.fullmatch(key):
+        raise ValueError("key must contain lowercase letters, digits, and hyphens")
+    if ai_generated:
+        label = f"AI-generated · {detail}"
+        container_key = f"provenance-ai-{key}"
+    else:
+        label = f"Deterministic · {detail}"
+        container_key = f"provenance-deterministic-{key}"
+    with st.container(key=container_key):
+        st.caption(label)

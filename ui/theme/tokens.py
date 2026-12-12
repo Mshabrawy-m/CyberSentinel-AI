@@ -1,6 +1,6 @@
 """Typed design tokens shared by Streamlit UI components."""
 
-from typing import Final, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 from core.models import CorrelationState, Severity
 
@@ -9,6 +9,9 @@ class ColorToken(NamedTuple):
     accent: str
     background: str
     text: str
+
+
+SeverityBadgeColor = Literal["red", "orange", "yellow", "blue", "gray"]
 
 
 PALETTE: Final[dict[str, str]] = {
@@ -27,6 +30,14 @@ SEVERITY_COLORS: Final[dict[Severity, ColorToken]] = {
     Severity.MEDIUM: ColorToken("#B7791F", "#F7F0E2", "#765016"),
     Severity.LOW: ColorToken("#3F6B8C", "#E8EFF4", "#2E4E67"),
     Severity.INFO: ColorToken("#6B7280", "#ECEEF0", "#4B515B"),
+}
+
+SEVERITY_BADGE_COLORS: Final[dict[Severity, SeverityBadgeColor]] = {
+    Severity.CRITICAL: "red",
+    Severity.HIGH: "orange",
+    Severity.MEDIUM: "yellow",
+    Severity.LOW: "blue",
+    Severity.INFO: "gray",
 }
 
 CORRELATION_STATE_COLORS: Final[dict[CorrelationState, str]] = {

@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 2 | Phase: 2 models | Last green commit: test(core): cover model validation | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
+Day: 3 | Phase: 3 UI foundation | Last green commit: feat(ui): add reusable components and gallery | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
 
 ## NEXT ACTION
-**P3-1** — Implement the DESIGN_GUIDE theme and CSS.
+**P4-1** — Implement Project CRUD.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -38,7 +38,7 @@ Day: 2 | Phase: 2 models | Last green commit: test(core): cover model validation
 - [x] P2-4 Validation tests (reject malformed)
 - [x] P2-5 **Deploy skeleton to Streamlit Cloud (Day 3)** — completed by human; deployment URL not recorded here
 ### Phase 3–4 — UI foundation, projects, assets, bundle, gate (D3–8)
-- [ ] P3-1 Theme + CSS (DESIGN_GUIDE) · [ ] P3-2 page shells (honest empty states) · [ ] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
+- [x] P3-1 Theme + CSS (DESIGN_GUIDE) · [x] P3-2 page shells (honest empty states) · [x] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
 - [ ] P4-1 Project CRUD · [ ] P4-2 Asset CRUD + criticality + scope + tester IPs · [ ] P4-3 Project Bundle export/import (+round-trip test) · [ ] P4-4 Passcode gate · [ ] P4-5 import history
 - [ ] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud
 ### Phase 5 — Pentest import (D9–13)
@@ -68,6 +68,10 @@ Day: 2 | Phase: 2 models | Last green commit: test(core): cover model validation
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-12 | P3-3 | Shared UI components, placeholder gallery, and component AppTest coverage; ruff/tests pass | feat(ui): add reusable components and gallery |
+| 2026-12-12 | P3-2 | Fourteen grouped page shells, exact next steps, and persistent privacy banners | feat(ui): complete empty page shells |
+| 2026-12-12 | P3-1 | Design tokens and 99-line CSS theme with quiet chrome and semantic colors | feat(ui): add design tokens and theme |
+| 2026-12-12 | Repo docs | Tracked agent instructions, design guide, and blueprint; pushed to main | chore: track agent instructions and docs |
 | 2026-12-12 | P2-4 | Valid entities accepted; malformed IP, evidence, enum, and timestamps rejected; ruff/tests pass | test(core): cover model validation |
 | 2026-12-12 | P2-3 | Typed in-memory repository, isolated copies, session-state adapter | feat(core): add in-memory repository |
 | 2026-12-12 | P2-2 | Stable IDs and §5 finding/event dedup keys with determinism tests | feat(core): add stable IDs and dedup keys |
@@ -87,7 +91,7 @@ Day: 2 | Phase: 2 models | Last green commit: test(core): cover model validation
 - v2.1 addendum decisions are frozen; changes need an ADR line here.
 
 ## Blockers / known issues
-- none
+- Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
 - Task in progress: 
