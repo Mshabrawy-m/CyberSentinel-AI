@@ -59,7 +59,7 @@ class Asset(StrictModel):
     ips: list[StrictIP] = Field(default_factory=list)
     hostnames: list[NonEmptyString] = Field(default_factory=list)
     base_url: AnyHttpUrl | None = None
-    criticality: Criticality
+    criticality: Criticality = Field(strict=False)
     in_scope: bool = True
     tester_ips: list[StrictIP] = Field(default_factory=list)
 
@@ -77,15 +77,15 @@ class Finding(StrictModel):
     asset_id: NonEmptyString
     title: NonEmptyString
     description: str = ""
-    kind: FindingKind
+    kind: FindingKind = Field(strict=False)
     source: NonEmptyString
-    severity: Severity
+    severity: Severity = Field(strict=False)
     base_score: float = Field(ge=0, le=10)
     cvss_vector: NonEmptyString | None = None
     cve_list: list[CveId] = Field(default_factory=list)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     dedup_key: Sha256Hex
-    status: FindingStatus = FindingStatus.OPEN
+    status: FindingStatus = Field(default=FindingStatus.OPEN, strict=False)
 
 
 class SecurityEvent(StrictModel):
@@ -125,15 +125,15 @@ class Alert(StrictModel):
     rule_version: NonEmptyString
     event_ids: list[NonEmptyString] = Field(min_length=1)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
-    severity: Severity
-    status: AlertStatus = AlertStatus.NEW
+    severity: Severity = Field(strict=False)
+    status: AlertStatus = Field(default=AlertStatus.NEW, strict=False)
 
 
 class Incident(StrictModel):
     id: NonEmptyString
     title: NonEmptyString
-    severity: Severity
-    status: IncidentStatus = IncidentStatus.OPEN
+    severity: Severity = Field(strict=False)
+    status: IncidentStatus = Field(default=IncidentStatus.OPEN, strict=False)
     created_at: datetime = Field(default_factory=utc_now)
     alert_ids: list[NonEmptyString] = Field(default_factory=list)
 
@@ -159,7 +159,7 @@ class Correlation(StrictModel):
     id: NonEmptyString
     finding_id: NonEmptyString
     event_ids: list[NonEmptyString] = Field(default_factory=list)
-    state: CorrelationState
+    state: CorrelationState = Field(strict=False)
     score: int = Field(ge=0, le=100)
     score_breakdown: CorrelationScore
     known: list[str] = Field(default_factory=list)
@@ -180,7 +180,7 @@ class Correlation(StrictModel):
 class AgentRun(StrictModel):
     id: NonEmptyString
     agent_name: NonEmptyString
-    status: AgentRunStatus
+    status: AgentRunStatus = Field(strict=False)
     input_ref: NonEmptyString
     output: str | None = None
     created_at: datetime = Field(default_factory=utc_now)

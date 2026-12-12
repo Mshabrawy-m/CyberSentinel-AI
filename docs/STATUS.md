@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 1 | Phase: 1 repo & env | Last green commit: feat(ui): add Streamlit page shells | Deployed URL: none | Last gate passed: none
+Day: 2 | Phase: 2 models | Last green commit: test(core): cover model validation | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
 
 ## NEXT ACTION
-**P2-1** — Add core Pydantic models and validation.
+**P3-1** — Implement the DESIGN_GUIDE theme and CSS.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -32,11 +32,11 @@ Day: 1 | Phase: 1 repo & env | Last green commit: feat(ui): add Streamlit page s
 - [x] P1-7 Minimal `app.py` with `st.navigation` (sections per DESIGN_GUIDE) + AppTest smoke test
 - [x] P1-8 Install Streamlit skills: `npx skills add streamlit/agent-skills -s developing-with-streamlit` (or clone `github.com/streamlit/agent-skills`, copy `developing-with-streamlit` into `.claude/skills/`); keep `frontend-design` already present
 ### Phase 2 — Models (D3–5)
-- [ ] P2-1 Pydantic models: Project, Asset(+tester_ips), Evidence, Finding, SecurityEvent, Alert, Incident, Correlation, AgentRun, AuditLog
-- [ ] P2-2 Stable-ID + content-hash utilities
-- [ ] P2-3 Repository interface + InMemoryRepository
-- [ ] P2-4 Validation tests (reject malformed)
-- [ ] P2-5 **Deploy skeleton to Streamlit Cloud (Day 3)** — record URL here
+- [x] P2-1 Pydantic models: Project, Asset(+tester_ips), Evidence, Finding, SecurityEvent, Alert, Incident, Correlation, AgentRun, AuditLog
+- [x] P2-2 Stable-ID + content-hash utilities
+- [x] P2-3 Repository interface + InMemoryRepository
+- [x] P2-4 Validation tests (reject malformed)
+- [x] P2-5 **Deploy skeleton to Streamlit Cloud (Day 3)** — completed by human; deployment URL not recorded here
 ### Phase 3–4 — UI foundation, projects, assets, bundle, gate (D3–8)
 - [ ] P3-1 Theme + CSS (DESIGN_GUIDE) · [ ] P3-2 page shells (honest empty states) · [ ] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
 - [ ] P4-1 Project CRUD · [ ] P4-2 Asset CRUD + criticality + scope + tester IPs · [ ] P4-3 Project Bundle export/import (+round-trip test) · [ ] P4-4 Passcode gate · [ ] P4-5 import history
@@ -68,6 +68,10 @@ Day: 1 | Phase: 1 repo & env | Last green commit: feat(ui): add Streamlit page s
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-12 | P2-4 | Valid entities accepted; malformed IP, evidence, enum, and timestamps rejected; ruff/tests pass | test(core): cover model validation |
+| 2026-12-12 | P2-3 | Typed in-memory repository, isolated copies, session-state adapter | feat(core): add in-memory repository |
+| 2026-12-12 | P2-2 | Stable IDs and §5 finding/event dedup keys with determinism tests | feat(core): add stable IDs and dedup keys |
+| 2026-12-12 | P2-1 | Strict Pydantic domain models for all requested entities | feat(core): add strict domain models |
 | 2026-12-12 | P1-7 | Grouped page shells and AppTest smoke coverage; ruff and pytest pass | feat(ui): add Streamlit page shells |
 | 2026-12-12 | P1-5 | Python 3.12 GitHub Actions CI for ruff and pytest | ci: add GitHub Actions workflow |
 | 2026-12-12 | P1-4 | Streamlit theme/config and secret examples; ignore rules verified | chore: Streamlit config and env examples |
