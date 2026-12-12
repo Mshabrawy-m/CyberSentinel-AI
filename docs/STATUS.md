@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 1 | Phase: 1 repo & env | Last green commit: chore: lint and test config | Deployed URL: none | Last gate passed: none
+Day: 1 | Phase: 1 repo & env | Last green commit: feat(ui): add Streamlit page shells | Deployed URL: none | Last gate passed: none
 
 ## NEXT ACTION
-**P1-4** — Add Streamlit config, secrets example, and environment example.
+**P2-1** — Add core Pydantic models and validation.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -26,11 +26,11 @@ Day: 1 | Phase: 1 repo & env | Last green commit: chore: lint and test config | 
 - [x] P1-1 git init, `.gitignore`, folder skeleton (Blueprint §11 + Addendum §13)
 - [x] P1-2 Python 3.12 venv, pinned `requirements.txt` + `requirements-dev.txt`
 - [x] P1-3 ruff + pytest config, first passing test
-- [ ] P1-4 `.streamlit/config.toml` (maxUploadSize=20, minimal toolbar, theme from DESIGN_GUIDE), `secrets.toml.example`, `.env.example`
-- [ ] P1-5 GitHub Actions: ruff + pytest
-- [ ] P1-6 Push to GitHub
-- [ ] P1-7 Minimal `app.py` with `st.navigation` (sections per DESIGN_GUIDE) + AppTest smoke test
-- [ ] P1-8 Install Streamlit skills: `npx skills add streamlit/agent-skills -s developing-with-streamlit` (or clone `github.com/streamlit/agent-skills`, copy `developing-with-streamlit` into `.claude/skills/`); keep `frontend-design` already present
+- [x] P1-4 `.streamlit/config.toml` (maxUploadSize=20, minimal toolbar, theme from DESIGN_GUIDE), `secrets.toml.example`, `.env.example`
+- [x] P1-5 GitHub Actions: ruff + pytest
+- [ ] P1-6 Push to GitHub (human pushes)
+- [x] P1-7 Minimal `app.py` with `st.navigation` (sections per DESIGN_GUIDE) + AppTest smoke test
+- [x] P1-8 Install Streamlit skills: `npx skills add streamlit/agent-skills -s developing-with-streamlit` (or clone `github.com/streamlit/agent-skills`, copy `developing-with-streamlit` into `.claude/skills/`); keep `frontend-design` already present
 ### Phase 2 — Models (D3–5)
 - [ ] P2-1 Pydantic models: Project, Asset(+tester_ips), Evidence, Finding, SecurityEvent, Alert, Incident, Correlation, AgentRun, AuditLog
 - [ ] P2-2 Stable-ID + content-hash utilities
@@ -68,6 +68,10 @@ Day: 1 | Phase: 1 repo & env | Last green commit: chore: lint and test config | 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-12 | P1-7 | Grouped page shells and AppTest smoke coverage; ruff and pytest pass | feat(ui): add Streamlit page shells |
+| 2026-12-12 | P1-5 | Python 3.12 GitHub Actions CI for ruff and pytest | ci: add GitHub Actions workflow |
+| 2026-12-12 | P1-4 | Streamlit theme/config and secret examples; ignore rules verified | chore: Streamlit config and env examples |
+| 2026-12-12 | P1-8 | Official developing-with-streamlit skill installed and read | chore: add streamlit agent skill |
 | 2026-12-12 | P1-3 | Ruff clean; pytest import test passes | chore: lint and test config |
 | 2026-12-12 | P1-2 | Python 3.12 venv and exact pins installed; pip check passes | chore: pinned dependencies |
 | 2026-12-12 | P1-1 | Ignore rules and package/data skeleton created | chore: repo skeleton |

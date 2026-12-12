@@ -1,0 +1,98 @@
+import streamlit as st
+
+from ui.theme.styles import load_styles
+
+st.set_page_config(layout="wide")
+load_styles()
+
+pages = {
+    "Assess": [
+        st.Page(
+            "ui/pages/projects.py",
+            title="Projects",
+            icon=":material/folder:",
+            help="Manage projects that group authorized assets and evidence.",
+        ),
+        st.Page(
+            "ui/pages/assets.py",
+            title="Assets",
+            icon=":material/database:",
+            help="Track systems authorized for assessment and their criticality.",
+        ),
+        st.Page(
+            "ui/pages/pentest.py",
+            title="Pentest",
+            icon=":material/upload:",
+            help="Import results from an authorized Nmap or ZAP assessment.",
+        ),
+        st.Page(
+            "ui/pages/vulnerabilities.py",
+            title="Vulnerabilities",
+            icon=":material/warning:",
+            help="Review normalized vulnerability findings and remediation priority.",
+        ),
+    ],
+    "Detect": [
+        st.Page(
+            "ui/pages/soc_logs.py",
+            title="SOC Logs",
+            icon=":material/list_alt:",
+            help="Normalize security logs for rule-based investigation.",
+        ),
+        st.Page(
+            "ui/pages/detections.py",
+            title="Detections",
+            icon=":material/query_stats:",
+            help="Run deterministic rules against normalized events.",
+        ),
+        st.Page(
+            "ui/pages/alerts.py",
+            title="Alerts",
+            icon=":material/error:",
+            help="Triage evidence-linked alerts produced by detections.",
+        ),
+        st.Page(
+            "ui/pages/incidents.py",
+            title="Incidents",
+            icon=":material/warning:",
+            help="Group related alerts into a reviewable incident timeline.",
+        ),
+    ],
+    "Analyze": [
+        st.Page(
+            "ui/pages/mitre.py",
+            title="MITRE",
+            icon=":material/search:",
+            help="Map findings and alerts to ATT&CK techniques.",
+        ),
+        st.Page(
+            "ui/pages/red_to_blue.py",
+            title="Red-to-Blue",
+            icon=":material/analytics:",
+            help="Compare assessment findings with asset-bound SOC evidence.",
+        ),
+        st.Page(
+            "ui/pages/ai_agents.py",
+            title="AI Agents",
+            icon=":material/query_stats:",
+            help="Request optional analysis grounded in imported evidence.",
+        ),
+    ],
+    "Output": [
+        st.Page(
+            "ui/pages/reports.py",
+            title="Reports",
+            icon=":material/description:",
+            help="Export a traceable summary of project security evidence.",
+        ),
+        st.Page(
+            "ui/pages/settings.py",
+            title="Settings",
+            icon=":material/settings:",
+            help="Review settings used by this local workspace.",
+        ),
+    ],
+}
+
+page = st.navigation(pages, position="top")
+page.run()
