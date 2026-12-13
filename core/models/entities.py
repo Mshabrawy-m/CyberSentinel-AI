@@ -22,6 +22,7 @@ from core.models.enums import (
     Criticality,
     FindingKind,
     FindingStatus,
+    ImportStatus,
     IncidentStatus,
     Severity,
 )
@@ -217,6 +218,24 @@ class AuditLog(StrictModel):
     timestamp: datetime = Field(default_factory=utc_now)
     entity_id: NonEmptyString | None = None
     details: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("timestamp")
+    @classmethod
+    def timestamp_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class ImportHistory(StrictModel):
+    id: NonEmptyString
+    project_id: NonEmptyString
+    file_name: NonEmptyString
+    file_type: NonEmptyString
+    size_bytes: int = Field(ge=0)
+    sha256: Sha256Hex
+    timestamp: datetime = Field(default_factory=utc_now)
+    record_count: int = Field(ge=0)
+    status: ImportStatus = Field(strict=False)
+    error_summary: str = ""
 
     @field_validator("timestamp")
     @classmethod

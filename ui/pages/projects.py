@@ -12,11 +12,14 @@ from core.models import (
     AuditLog,
     Correlation,
     Finding,
+    ImportHistory,
+    ImportStatus,
     Incident,
     Project,
     SecurityEvent,
 )
 from core.repositories.session import session_repository
+from modules.import_history.service import ImportHistoryService
 from modules.projects.service import ProjectService
 from ui.components import data_table, empty_state, page_header
 
@@ -44,6 +47,8 @@ bundle_service = ProjectBundleService(
         events=session_repository(SecurityEvent),
     )
 )
+history_repo = session_repository(ImportHistory)
+history_service = ImportHistoryService(history_repo)
 
 with st.form("project-create"):
     st.subheader("Create project")
@@ -103,15 +108,42 @@ uploaded_bundle = st.file_uploader(
     help="Import a validated .csbundle.json file into this session.",
     key="bundle-upload",
 )
+history_project_id = st.selectbox(
+    "Project for import history",
+    options=project_ids,
+    index=0 if project_ids else None,
+    format_func=lambda project_id: next(
+        project.name for project in projects if project.id == project_id
+    ),
+    placeholder="Create or import a project first",
+    key="bundle-history-project",
+)
 if st.button("Import bundle", disabled=uploaded_bundle is None, key="bundle-import"):
     try:
-        bundle_service.import_bundle(
-            uploaded_bundle.getvalue(), source_name=uploaded_bundle.name
+        raw_bundle = uploaded_bundle.getvalue()
+        imported = bundle_service.import_bundle(raw_bundle, source_name=uploaded_bundle.name)
+        history_service.record_import(
+            project_id=imported.project.id,
+            file_name=uploaded_bundle.name,
+            file_type=uploaded_bundle.type or "application/json",
+            content=raw_bundle,
+            record_count=imported.record_count,
+            status=ImportStatus.OK,
         )
         st.success("Project bundle imported and audited.")
         st.rerun()
     except BundleError as exc:
         st.error(f"Bundle was not imported: {exc}")
+        if history_project_id:
+            history_service.record_import(
+                project_id=history_project_id,
+                file_name=uploaded_bundle.name,
+                file_type=uploaded_bundle.type or "application/json",
+                content=uploaded_bundle.getvalue(),
+                record_count=0,
+                status=ImportStatus.REJECTED,
+                error_summary=str(exc),
+            )
 
 if not projects:
     empty_state("No project exists. Create a project to define the assessment boundary.")
@@ -181,3 +213,36 @@ else:
         if st.button("Delete project", key=f"project-delete-{selected.id}", disabled=not confirmed):
             service.delete_project(selected.id)
             st.rerun()
+
+st.subheader("Import history")
+if history_project_id is None:
+    empty_state("No project import history exists. Create or import a project to record its files.")
+else:
+    history = history_service.list_for_project(history_project_id)
+    if not history:
+        empty_state(
+            "No imports are recorded for this project. Import a project bundle to start history."
+        )
+    else:
+        history_frame = pd.DataFrame(
+            [
+                {
+                    "id": entry.id,
+                    "file name": entry.file_name,
+                    "type": entry.file_type,
+                    "size (bytes)": entry.size_bytes,
+                    "sha256": entry.sha256,
+                    "timestamp (UTC)": entry.timestamp.strftime("%Y-%m-%d %H:%M UTC"),
+                    "records": entry.record_count,
+                    "status": entry.status.value,
+                    "error summary": entry.error_summary,
+                }
+                for entry in history
+            ]
+        )
+        data_table(
+            history_frame,
+            alt="File import attempts recorded for the selected project",
+            id_column="id",
+            key="project-import-history",
+        )

@@ -52,6 +52,22 @@ class BundleData(BaseModel):
     audit: list[AuditLog] = Field(default_factory=list)
     events: list[SecurityEvent] | None = None
 
+    @property
+    def record_count(self) -> int:
+        return 1 + sum(
+            len(records)
+            for records in (
+                self.assets,
+                self.findings,
+                self.alerts,
+                self.incidents,
+                self.correlations,
+                self.agent_runs,
+                self.audit,
+                self.events or [],
+            )
+        )
+
 
 class BundleRepositories:
     """Repository set used by the bundle service."""

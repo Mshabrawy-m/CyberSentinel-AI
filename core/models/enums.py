@@ -58,3 +58,9 @@ class AgentRunStatus(StrEnum):
     STARTED = "started"
     COMPLETED = "completed"
     FAILED = "failed"
+
+
+class ImportStatus(StrEnum):
+    OK = "ok"
+    PARTIAL = "partial"
+    REJECTED = "rejected"

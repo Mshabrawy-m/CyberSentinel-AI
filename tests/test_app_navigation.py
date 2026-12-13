@@ -110,3 +110,6 @@ def test_every_navigation_page_renders_without_exceptions():
         assert next_step in captions
         assert DATA_BANNER in captions
         assert SAFETY_BANNER in captions
+        if title == "Projects":
+            assert len(app.download_button) == 1
+            assert any("No project import history exists." in caption for caption in captions)
