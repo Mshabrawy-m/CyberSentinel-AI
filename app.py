@@ -1,8 +1,22 @@
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
+from ui.auth_gate import render_passcode_gate
 from ui.theme.styles import load_styles
 
 st.set_page_config(layout="wide")
+
+try:
+    configured_passcode = st.secrets.get("APP_PASSCODE")
+except StreamlitSecretNotFoundError:
+    configured_passcode = None
+
+if isinstance(configured_passcode, str) and configured_passcode:
+    if not render_passcode_gate(configured_passcode):
+        st.stop()
+else:
+    st.caption("Passcode gate is off (no APP_PASSCODE configured)")
+
 load_styles()
 
 pages = {
