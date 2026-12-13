@@ -72,8 +72,15 @@ class Asset(StrictModel):
     hostnames: list[NonEmptyString] = Field(default_factory=list)
     base_url: AnyHttpUrl | None = None
     criticality: Criticality = Field(strict=False)
-    in_scope: bool = True
+    in_scope: bool = False
+    authorization_note: NonEmptyString | None = None
     tester_ips: list[StrictIP] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def in_scope_requires_authorization_note(self) -> "Asset":
+        if self.in_scope and not self.authorization_note:
+            raise ValueError("in-scope assets require an authorization note")
+        return self
 
 
 class Evidence(StrictModel):

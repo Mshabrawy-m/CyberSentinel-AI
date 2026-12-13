@@ -31,6 +31,8 @@ def test_valid_domain_entities_pass_validation() -> None:
         hostnames=["app.example.test"],
         base_url="https://app.example.test",
         criticality="high",
+        in_scope=True,
+        authorization_note="Written authorization on file",
         tester_ips=["198.51.100.7"],
     )
     evidence = Evidence(

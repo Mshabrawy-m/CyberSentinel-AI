@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 3 | Phase: 3 UI foundation | Last green commit: feat(ui): add reusable components and gallery | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
+Day: 4 | Phase: 4 projects and assets | Last green commit: feat(assets): add asset CRUD | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
 
 ## NEXT ACTION
-**P4-1** — Implement Project CRUD.
+**P4-3** — Implement Project Bundle export/import with round-trip test.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -39,7 +39,7 @@ Day: 3 | Phase: 3 UI foundation | Last green commit: feat(ui): add reusable comp
 - [x] P2-5 **Deploy skeleton to Streamlit Cloud (Day 3)** — completed by human; deployment URL not recorded here
 ### Phase 3–4 — UI foundation, projects, assets, bundle, gate (D3–8)
 - [x] P3-1 Theme + CSS (DESIGN_GUIDE) · [x] P3-2 page shells (honest empty states) · [x] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
-- [ ] P4-1 Project CRUD · [ ] P4-2 Asset CRUD + criticality + scope + tester IPs · [ ] P4-3 Project Bundle export/import (+round-trip test) · [ ] P4-4 Passcode gate · [ ] P4-5 import history
+- [x] P4-1 Project CRUD · [x] P4-2 Asset CRUD + criticality + scope + tester IPs · [ ] P4-3 Project Bundle export/import (+round-trip test) · [ ] P4-4 Passcode gate · [ ] P4-5 import history
 - [ ] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud
 ### Phase 5 — Pentest import (D9–13)
 - [ ] P5-1 Nmap XML · [ ] P5-2 ZAP JSON · [ ] P5-3 ZAP XML · [ ] P5-4 generic CSV/JSON + field mapping · [ ] P5-5 dedup · [ ] P5-6 malicious-XML/security tests · [ ] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
@@ -68,6 +68,8 @@ Day: 3 | Phase: 3 UI foundation | Last green commit: feat(ui): add reusable comp
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P4-2 | Project-owned asset CRUD, scope authorization, input validation, audit log, and AppTest flow; ruff/tests pass | feat(assets): add asset CRUD |
+| 2026-12-13 | P4-1 | Project CRUD service and page with defaults, validation, audit log, and cascading asset deletion; ruff/tests pass | feat(projects): add project CRUD |
 | 2026-12-12 | P3-3 | Shared UI components, placeholder gallery, and component AppTest coverage; ruff/tests pass | feat(ui): add reusable components and gallery |
 | 2026-12-12 | P3-2 | Fourteen grouped page shells, exact next steps, and persistent privacy banners | feat(ui): complete empty page shells |
 | 2026-12-12 | P3-1 | Design tokens and 99-line CSS theme with quiet chrome and semantic colors | feat(ui): add design tokens and theme |

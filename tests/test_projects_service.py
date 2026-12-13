@@ -47,7 +47,14 @@ def test_project_delete_cascades_assets_and_audits_each_delete(repos):
     projects, assets, audit, service = repos
     project = service.create_project(name="Assessment")
     assets.save(
-        Asset(id="AST-one", project_id=project.id, name="Web", type="web", criticality="low")
+        Asset(
+            id="AST-one",
+            project_id=project.id,
+            name="Web",
+            type="web",
+            criticality="low",
+            in_scope=False,
+        )
     )
     assets.save(
         Asset(
@@ -56,6 +63,7 @@ def test_project_delete_cascades_assets_and_audits_each_delete(repos):
             name="Other",
             type="host",
             criticality="low",
+            in_scope=False,
         )
     )
     service.delete_project(project.id)

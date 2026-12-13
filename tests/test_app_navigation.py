@@ -17,7 +17,7 @@ PAGES = [
         "ui/pages/assets.py",
         "Assets",
         "Track systems authorized for assessment and their criticality.",
-        "No asset is registered. Select a project and add an in-scope asset.",
+        "No project exists. Create a project before registering an asset.",
     ),
     (
         "ui/pages/pentest.py",
