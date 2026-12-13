@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add deterministic demo data | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): extract CVEs from evidence | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P6-1** — Implement CVE extraction.
+**P6-2** — Implement and verify the CVSS v3.1 base calculator.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -44,7 +44,7 @@ Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add determi
 ### Phase 5 — Pentest import (D9–13)
 - [x] P5-1 Nmap XML · [x] P5-2 ZAP JSON · [x] P5-3 ZAP XML · [x] P5-4 generic CSV/JSON + field mapping · [x] P5-5 dedup · [x] P5-6 malicious-XML/security tests · [x] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
 ### Phase 6 — Vulnerability & risk (D12–16)
-- [ ] P6-1 CVE extraction · [ ] P6-2 CVSS 3.1 calculator (+reference vectors) · [ ] P6-3 priority score + breakdown · [ ] P6-4 lifecycle · [ ] P6-5 vulnerability pages
+- [x] P6-1 CVE extraction · [ ] P6-2 CVSS 3.1 calculator (+reference vectors) · [ ] P6-3 priority score + breakdown · [ ] P6-4 lifecycle · [ ] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
 - [ ] P7-1 CLF parser · [ ] P7-2 CSV/JSON · [ ] P7-3 auth.log · [ ] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [ ] P7-6 batching/limits/dedup · [ ] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
@@ -68,6 +68,7 @@ Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add determi
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P6-1 | Bounded offline CVE extraction normalizes IDs across finding text and cited evidence; 79 tests pass | feat(vuln): extract CVEs from evidence |
 | 2026-12-13 | P5-7 | Seeded synthetic logs, labels, and matching Nmap/ZAP reports generated; Projects action imports reports through normal parsers; 77 tests pass | feat(pentest): add deterministic demo data |
 | 2026-12-13 | P5-5 | Repeat imports skip stable dedup keys and report duplicate count; cross-source CWE/CVE+URI matches remain separate and link; 74 tests pass | feat(pentest): deduplicate imports and link related findings |
 | 2026-12-13 | P5-4 | Bounded generic CSV/JSON findings import with reusable project mappings, severity validation, preview and confirmation; 72 tests pass | feat(pentest): add mapped CSV and JSON imports |
