@@ -10,7 +10,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 7 | Phase: 5 pentest import | Last green commit: test(pentest): reject hostile report inputs | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add report import workflow | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
 **P5-4** — Implement generic CSV/JSON with field mapping.
@@ -68,6 +68,7 @@ Day: 7 | Phase: 5 pentest import | Last green commit: test(pentest): reject host
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P5 UI | Pentest page previews Nmap/ZAP parses before confirmation; imports findings, evidence, audit, and per-project history; 69 tests pass | feat(pentest): add report import workflow |
 | 2026-12-13 | P5-6 | Security tests reject malicious XML/XXE, malformed and oversized input, invalid encodings, count abuse; injection stays inert | test(pentest): reject hostile report inputs |
 | 2026-12-13 | P5-3 | Safe OWASP ZAP XML parser shares normalized fields and stable finding IDs with traditional JSON; equivalence test passes | feat(pentest): parse ZAP XML |
 | 2026-12-13 | P5-2 | Traditional ZAP JSON parser groups alert instances, maps deterministic severity scores, and retains JSON Pointer evidence | feat(pentest): parse ZAP traditional JSON |

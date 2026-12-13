@@ -22,9 +22,8 @@ PAGES = [
     (
         "ui/pages/pentest.py",
         "Pentest",
-        "Import results from an authorized Nmap or ZAP assessment.",
-        "No assessment report is loaded. Import an authorized Nmap XML or ZAP report, "
-        "then map it to an asset.",
+        "Import authorized Nmap or ZAP findings and bind each report to an asset.",
+        "No project exists. Create a project before importing assessment evidence.",
     ),
     (
         "ui/pages/vulnerabilities.py",
