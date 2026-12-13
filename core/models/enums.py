@@ -25,10 +25,10 @@ class FindingKind(StrEnum):
 
 class FindingStatus(StrEnum):
     OPEN = "open"
-    TRIAGED = "triaged"
-    ACCEPTED = "accepted"
+    IN_REVIEW = "in_review"
+    REMEDIATED = "remediated"
+    ACCEPTED_RISK = "accepted_risk"
     FALSE_POSITIVE = "false_positive"
-    FIXED = "fixed"
 
 
 class AlertStatus(StrEnum):
