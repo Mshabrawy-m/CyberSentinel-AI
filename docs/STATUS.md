@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add report import workflow | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add deterministic demo data | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P5-7** — Build deterministic labeled demo dataset and load action.
+**P6-1** — Implement CVE extraction.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -42,7 +42,7 @@ Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add report 
 - [x] P4-1 Project CRUD · [x] P4-2 Asset CRUD + criticality + scope + tester IPs · [x] P4-3 Project Bundle export/import (+round-trip test) · [x] P4-4 Passcode gate · [x] P4-5 import history
 - [x] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud (human verified)
 ### Phase 5 — Pentest import (D9–13)
-- [x] P5-1 Nmap XML · [x] P5-2 ZAP JSON · [x] P5-3 ZAP XML · [x] P5-4 generic CSV/JSON + field mapping · [x] P5-5 dedup · [x] P5-6 malicious-XML/security tests · [ ] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
+- [x] P5-1 Nmap XML · [x] P5-2 ZAP JSON · [x] P5-3 ZAP XML · [x] P5-4 generic CSV/JSON + field mapping · [x] P5-5 dedup · [x] P5-6 malicious-XML/security tests · [x] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
 ### Phase 6 — Vulnerability & risk (D12–16)
 - [ ] P6-1 CVE extraction · [ ] P6-2 CVSS 3.1 calculator (+reference vectors) · [ ] P6-3 priority score + breakdown · [ ] P6-4 lifecycle · [ ] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
@@ -68,6 +68,7 @@ Day: 7 | Phase: 5 pentest import | Last green commit: feat(pentest): add report 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P5-7 | Seeded synthetic logs, labels, and matching Nmap/ZAP reports generated; Projects action imports reports through normal parsers; 77 tests pass | feat(pentest): add deterministic demo data |
 | 2026-12-13 | P5-5 | Repeat imports skip stable dedup keys and report duplicate count; cross-source CWE/CVE+URI matches remain separate and link; 74 tests pass | feat(pentest): deduplicate imports and link related findings |
 | 2026-12-13 | P5-4 | Bounded generic CSV/JSON findings import with reusable project mappings, severity validation, preview and confirmation; 72 tests pass | feat(pentest): add mapped CSV and JSON imports |
 | 2026-12-13 | P5 UI | Pentest page previews Nmap/ZAP parses before confirmation; imports findings, evidence, audit, and per-project history; 69 tests pass | feat(pentest): add report import workflow |

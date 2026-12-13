@@ -1,0 +1,224 @@
+{
+  "dataset": "synthetic",
+  "events": [
+    {
+      "label": "benign",
+      "line_number": 1,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.20",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 2,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.21",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 3,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.22",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 4,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.23",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 5,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.24",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 6,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.25",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 7,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.26",
+      "uri": "/"
+    },
+    {
+      "label": "benign",
+      "line_number": 8,
+      "source": "apache_combined.log",
+      "src_ip": "192.0.2.27",
+      "uri": "/"
+    },
+    {
+      "label": "sqli",
+      "line_number": 9,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/search?q=%27%20OR%201%3D1--"
+    },
+    {
+      "label": "sqli",
+      "line_number": 10,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/search?q=%27%20OR%201%3D1--"
+    },
+    {
+      "label": "sqli",
+      "line_number": 11,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/search?q=%27%20OR%201%3D1--"
+    },
+    {
+      "label": "sqli",
+      "line_number": 12,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/search?q=%27%20OR%201%3D1--"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 13,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 14,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 15,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 16,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 17,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 18,
+      "source": "apache_combined.log",
+      "src_ip": "203.0.113.44",
+      "uri": "/login"
+    },
+    {
+      "label": "404_enumeration",
+      "line_number": 19,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/.env"
+    },
+    {
+      "label": "404_enumeration",
+      "line_number": 20,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/admin-old"
+    },
+    {
+      "label": "404_enumeration",
+      "line_number": 21,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/backup.zip"
+    },
+    {
+      "label": "404_enumeration",
+      "line_number": 22,
+      "source": "apache_combined.log",
+      "src_ip": "198.51.100.27",
+      "uri": "/phpmyadmin"
+    },
+    {
+      "label": "assessment_activity",
+      "line_number": 23,
+      "source": "apache_combined.log",
+      "src_ip": "10.99.0.5",
+      "uri": "/scan/22"
+    },
+    {
+      "label": "assessment_activity",
+      "line_number": 24,
+      "source": "apache_combined.log",
+      "src_ip": "10.99.0.5",
+      "uri": "/scan/80"
+    },
+    {
+      "label": "assessment_activity",
+      "line_number": 25,
+      "source": "apache_combined.log",
+      "src_ip": "10.99.0.5",
+      "uri": "/scan/443"
+    },
+    {
+      "label": "assessment_activity",
+      "line_number": 26,
+      "source": "apache_combined.log",
+      "src_ip": "10.99.0.5",
+      "uri": "/scan/8080"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 1,
+      "source": "auth.log",
+      "src_ip": "203.0.113.44"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 2,
+      "source": "auth.log",
+      "src_ip": "203.0.113.44"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 3,
+      "source": "auth.log",
+      "src_ip": "203.0.113.44"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 4,
+      "source": "auth.log",
+      "src_ip": "203.0.113.44"
+    },
+    {
+      "label": "brute_force",
+      "line_number": 5,
+      "source": "auth.log",
+      "src_ip": "203.0.113.44"
+    },
+    {
+      "label": "benign",
+      "line_number": 6,
+      "source": "auth.log",
+      "src_ip": "192.0.2.31"
+    }
+  ],
+  "seed": 281
+}

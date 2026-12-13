@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<nmaprun scanner="nmap" args="synthetic demo fixture"><host><status state="up"/><address addr="10.20.0.10" addrtype="ipv4"/><hostnames><hostname name="app.example.test" type="user"/></hostnames><ports><port protocol="tcp" portid="443"><state state="open"/><service name="https" product="Synthetic Web Service" version="1.0"/></port></ports></host></nmaprun>

@@ -11,7 +11,9 @@ from core.models import (
     Asset,
     AuditLog,
     Correlation,
+    Evidence,
     Finding,
+    ImportFieldMapping,
     ImportHistory,
     ImportStatus,
     Incident,
@@ -19,7 +21,10 @@ from core.models import (
     SecurityEvent,
 )
 from core.repositories.session import session_repository
+from modules.assets.service import AssetService
+from modules.demo.service import DemoDatasetService
 from modules.import_history.service import ImportHistoryService
+from modules.pentest.service import PentestImportService
 from modules.projects.service import ProjectService
 from ui.components import data_table, empty_state, page_header
 
@@ -29,10 +34,12 @@ page_header(
     key="projects",
 )
 project_repo = session_repository(Project)
+asset_repo = session_repository(Asset)
+audit_repo = session_repository(AuditLog)
 service = ProjectService(
     project_repo,
-    session_repository(Asset),
-    session_repository(AuditLog),
+    asset_repo,
+    audit_repo,
 )
 bundle_service = ProjectBundleService(
     BundleRepositories(
@@ -49,6 +56,20 @@ bundle_service = ProjectBundleService(
 )
 history_repo = session_repository(ImportHistory)
 history_service = ImportHistoryService(history_repo)
+pentest_import_service = PentestImportService(
+    projects=project_repo,
+    assets=asset_repo,
+    findings=session_repository(Finding),
+    evidence=session_repository(Evidence),
+    audit=audit_repo,
+    import_history=history_service,
+    field_mappings=session_repository(ImportFieldMapping),
+)
+demo_service = DemoDatasetService(
+    service,
+    AssetService(project_repo, asset_repo, audit_repo),
+    pentest_import_service,
+)
 
 with st.form("project-create"):
     st.subheader("Create project")
@@ -70,6 +91,16 @@ if create_submitted:
         st.rerun()
     except (ValidationError, ValueError) as exc:
         st.error(f"Project was not created: {exc}")
+
+if st.button("Load demo dataset", key="projects-load-demo"):
+    try:
+        loaded = demo_service.load()
+        st.success(
+            f"Loaded clearly labeled synthetic demo data into {loaded.project.name} "
+            f"({loaded.finding_count} scanner findings)."
+        )
+    except ValueError as exc:
+        st.error(f"Demo dataset was not loaded: {exc}")
 
 projects = service.list_projects()
 st.subheader("Project bundle")
