@@ -105,6 +105,9 @@ class Finding(StrictModel):
     base_score: float = Field(ge=0, le=100)
     cvss_vector: NonEmptyString | None = None
     cve_list: list[CveId] = Field(default_factory=list)
+    cwe_list: list[NonEmptyString] = Field(default_factory=list)
+    uri: str | None = None
+    related_finding_ids: list[NonEmptyString] = Field(default_factory=list)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     dedup_key: Sha256Hex
     status: FindingStatus = Field(default=FindingStatus.OPEN, strict=False)
