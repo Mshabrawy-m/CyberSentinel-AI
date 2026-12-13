@@ -90,6 +90,7 @@ class Evidence(StrictModel):
     source_file: NonEmptyString
     content_hash: Sha256Hex
     locator: NonEmptyString
+    excerpt: str | None = Field(default=None, max_length=8192)
 
 
 class Finding(StrictModel):
@@ -100,7 +101,7 @@ class Finding(StrictModel):
     kind: FindingKind = Field(strict=False)
     source: NonEmptyString
     severity: Severity = Field(strict=False)
-    base_score: float = Field(ge=0, le=10)
+    base_score: float = Field(ge=0, le=100)
     cvss_vector: NonEmptyString | None = None
     cve_list: list[CveId] = Field(default_factory=list)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)

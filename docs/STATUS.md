@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 5 | Phase: 4 projects and assets | Last green commit: feat(import-history): record project file imports | Deployed URL: human deployment (URL not recorded) | Last gate passed: none
+Day: 6 | Phase: 5 pentest import | Last green commit: feat(pentest): parse Nmap XML exposures | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE A (human steps)** — Tag `gate-a`, redeploy, and verify on Streamlit Community Cloud.
+**P5-2** — Implement the ZAP traditional JSON parser.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -40,9 +40,9 @@ Day: 5 | Phase: 4 projects and assets | Last green commit: feat(import-history):
 ### Phase 3–4 — UI foundation, projects, assets, bundle, gate (D3–8)
 - [x] P3-1 Theme + CSS (DESIGN_GUIDE) · [x] P3-2 page shells (honest empty states) · [x] P3-3 shared components (severity chip, evidence ref, KPI strip, data table)
 - [x] P4-1 Project CRUD · [x] P4-2 Asset CRUD + criticality + scope + tester IPs · [x] P4-3 Project Bundle export/import (+round-trip test) · [x] P4-4 Passcode gate · [x] P4-5 import history
-- [ ] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud
+- [x] **GATE A (D8)** tag `gate-a`, redeploy, verify on Cloud (human verified)
 ### Phase 5 — Pentest import (D9–13)
-- [ ] P5-1 Nmap XML · [ ] P5-2 ZAP JSON · [ ] P5-3 ZAP XML · [ ] P5-4 generic CSV/JSON + field mapping · [ ] P5-5 dedup · [ ] P5-6 malicious-XML/security tests · [ ] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
+- [x] P5-1 Nmap XML · [ ] P5-2 ZAP JSON · [ ] P5-3 ZAP XML · [ ] P5-4 generic CSV/JSON + field mapping · [ ] P5-5 dedup · [ ] P5-6 malicious-XML/security tests · [ ] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
 ### Phase 6 — Vulnerability & risk (D12–16)
 - [ ] P6-1 CVE extraction · [ ] P6-2 CVSS 3.1 calculator (+reference vectors) · [ ] P6-3 priority score + breakdown · [ ] P6-4 lifecycle · [ ] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
@@ -68,6 +68,7 @@ Day: 5 | Phase: 4 projects and assets | Last green commit: feat(import-history):
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P5-1 | Safe UTF-8 Nmap XML parser creates exposure findings with source hashes, XPath evidence, and CVE extraction; ruff/tests pass | feat(pentest): parse Nmap XML exposures |
 | 2026-12-13 | P4-5 | Per-project import history service and Projects table record import metadata, hashes, counts, outcomes, and errors; checks pass | feat(import-history): record project file imports |
 | 2026-12-13 | P4-4 | Optional APP_PASSCODE session gate with constant-time compare, five-attempt cooldown, and AppTest coverage; checks pass | feat(auth): gate app with session passcode |
 | 2026-12-13 | P4-3 | Canonical JSON bundle export/import with strict validation, hash, size, and schema checks; round-trip and rejection tests pass | feat(bundle): add validated project bundles |
