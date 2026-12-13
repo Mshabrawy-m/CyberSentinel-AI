@@ -10,10 +10,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add audited finding lifecycle | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add findings review page | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P6-5** — Build filtered vulnerability/exposure list and detail workflow.
+**P7-1** — Implement Apache Combined Log parser.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -44,7 +44,7 @@ Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add audi
 ### Phase 5 — Pentest import (D9–13)
 - [x] P5-1 Nmap XML · [x] P5-2 ZAP JSON · [x] P5-3 ZAP XML · [x] P5-4 generic CSV/JSON + field mapping · [x] P5-5 dedup · [x] P5-6 malicious-XML/security tests · [x] P5-7 demo-data generator `tools/gen_demo_data.py` + labels.json
 ### Phase 6 — Vulnerability & risk (D12–16)
-- [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [ ] P6-5 vulnerability pages
+- [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [x] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
 - [ ] P7-1 CLF parser · [ ] P7-2 CSV/JSON · [ ] P7-3 auth.log · [ ] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [ ] P7-6 batching/limits/dedup · [ ] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
@@ -68,6 +68,7 @@ Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add audi
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-13 | P6-5 | Priority-sorted vulnerability/exposure review with filters, evidence/CVE details, cross-source links, breakdown, and audited status form; demo-to-review AppTest passes; 108 tests pass | feat(vuln): add findings review page |
 | 2026-12-13 | P6-4 | Explicit lifecycle transition table rejects invalid changes; all changes require actor/note and special states require reason; audit tests pass (106 total) | feat(vuln): add audited finding lifecycle |
 | 2026-12-13 | P6-3 | Priority score uses CVSS×10 or severity fallback, asset criticality multiplier, cap, and deterministic breakdown; KEV hook documented; 102 tests pass | feat(vuln): calculate priority breakdown |
 | 2026-12-13 | P6-2 | Strict v3.1 vector parser and FIRST Roundup/base-score implementation; all six requested reference scores match; v4.0 remains display-only; 100 tests pass | feat(vuln): implement CVSS v3.1 calculator |

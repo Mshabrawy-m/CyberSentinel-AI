@@ -28,9 +28,9 @@ PAGES = [
     (
         "ui/pages/vulnerabilities.py",
         "Vulnerabilities",
-        "Review normalized vulnerability findings and remediation priority.",
-        "No findings are available. Import an assessment report to extract "
-        "evidence-backed findings.",
+        "Review evidence-backed vulnerabilities and exposures by priority.",
+        "No findings are available. Import an assessment report or load the "
+        "synthetic demo dataset from Projects.",
     ),
     (
         "ui/pages/soc_logs.py",
