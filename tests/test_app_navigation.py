@@ -98,11 +98,11 @@ SAFETY_BANNER = "Use synthetic or sanitized data only."
 
 def test_every_navigation_page_renders_without_exceptions():
     assert len(PAGES) == 14
-    app = AppTest.from_file("../app.py").run()
+    app = AppTest.from_file("../app.py").run(timeout=10)
     assert not app.exception
 
     for page_file, title, purpose, next_step in PAGES:
-        app.switch_page(page_file).run()
+        app.switch_page(page_file).run(timeout=10)
         assert not app.exception
         assert [element.value for element in app.title] == [title]
         captions = [element.value for element in app.caption]

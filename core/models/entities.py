@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
     AnyHttpUrl,
@@ -43,7 +44,18 @@ class Project(StrictModel):
     id: NonEmptyString
     name: NonEmptyString
     description: str = ""
+    timezone: NonEmptyString = "UTC"
+    analysis_window_days: int = Field(default=7, ge=1, le=365)
     created_at: datetime = Field(default_factory=utc_now)
+
+    @field_validator("timezone")
+    @classmethod
+    def timezone_must_be_known(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("timezone must be a recognized IANA timezone") from exc
+        return value
 
     @field_validator("created_at")
     @classmethod
