@@ -4,7 +4,18 @@ import pandas as pd
 import streamlit as st
 from pydantic import ValidationError
 
-from core.models import Asset, AuditLog, Project
+from core.bundle import BundleError, BundleRepositories, ProjectBundleService
+from core.models import (
+    AgentRun,
+    Alert,
+    Asset,
+    AuditLog,
+    Correlation,
+    Finding,
+    Incident,
+    Project,
+    SecurityEvent,
+)
 from core.repositories.session import session_repository
 from modules.projects.service import ProjectService
 from ui.components import data_table, empty_state, page_header
@@ -19,6 +30,19 @@ service = ProjectService(
     project_repo,
     session_repository(Asset),
     session_repository(AuditLog),
+)
+bundle_service = ProjectBundleService(
+    BundleRepositories(
+        projects=project_repo,
+        assets=session_repository(Asset),
+        findings=session_repository(Finding),
+        alerts=session_repository(Alert),
+        incidents=session_repository(Incident),
+        correlations=session_repository(Correlation),
+        agent_runs=session_repository(AgentRun),
+        audit=session_repository(AuditLog),
+        events=session_repository(SecurityEvent),
+    )
 )
 
 with st.form("project-create"):
@@ -43,6 +67,52 @@ if create_submitted:
         st.error(f"Project was not created: {exc}")
 
 projects = service.list_projects()
+st.subheader("Project bundle")
+project_ids = [project.id for project in projects]
+selected_export_id = st.selectbox(
+    "Project to export",
+    options=project_ids,
+    index=0 if project_ids else None,
+    format_func=lambda project_id: next(
+        project.name for project in projects if project.id == project_id
+    ),
+    placeholder="Create a project to enable export",
+    key="bundle-export-project",
+)
+include_events = st.checkbox("Include imported events", value=False, key="bundle-include-events")
+export_data = (
+    bundle_service.export_bundle(selected_export_id, include_events=include_events)
+    if selected_export_id
+    else b""
+)
+st.download_button(
+    "Export project bundle",
+    data=export_data,
+    file_name=(
+        f"project_{selected_export_id}.csbundle.json"
+        if selected_export_id
+        else "project.csbundle.json"
+    ),
+    mime="application/json",
+    disabled=selected_export_id is None,
+    key="bundle-download",
+)
+uploaded_bundle = st.file_uploader(
+    "Import project bundle",
+    type=["json"],
+    help="Import a validated .csbundle.json file into this session.",
+    key="bundle-upload",
+)
+if st.button("Import bundle", disabled=uploaded_bundle is None, key="bundle-import"):
+    try:
+        bundle_service.import_bundle(
+            uploaded_bundle.getvalue(), source_name=uploaded_bundle.name
+        )
+        st.success("Project bundle imported and audited.")
+        st.rerun()
+    except BundleError as exc:
+        st.error(f"Bundle was not imported: {exc}")
+
 if not projects:
     empty_state("No project exists. Create a project to define the assessment boundary.")
 else:
