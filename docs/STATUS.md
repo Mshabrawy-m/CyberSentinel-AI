@@ -1,10 +1,10 @@
 # STATUS — single source of truth
 
-## للإنسان (Human notes)
-- لو الـagent خلصت توكناته: افتح شات جديد والصق **RESUME PROMPT** تحت. خلاص، كل الحالة هنا.
-- لو الملف ده قديم: قوله "Update docs/STATUS.md from the git log and current repo state, commit, then stop."
-- بعد كل مهمة راجع إن فيه commit واختبارات خضرا قبل ما تكمل.
-- لو حصل لخبطة: `git log --oneline` + آخر Handoff block هنا هما المرجع.
+## Human notes
+- If the agent runs out of tokens: open a new chat and paste the RESUME PROMPT below. All state lives in this file.
+- If this file looks stale: tell the agent "Update docs/STATUS.md from the git log and current repo state, commit, then stop."
+- After each task, check that a commit exists and tests are green before continuing.
+- If things get confusing, `git log --oneline` plus the latest Handoff block here are the reference.
 
 ## RESUME PROMPT (paste into a new agent chat)
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
