@@ -64,3 +64,8 @@ class ImportStatus(StrEnum):
     OK = "ok"
     PARTIAL = "partial"
     REJECTED = "rejected"
+
+
+class GenericImportFormat(StrEnum):
+    CSV = "generic_csv"
+    JSON = "generic_json"

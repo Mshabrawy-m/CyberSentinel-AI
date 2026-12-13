@@ -22,6 +22,7 @@ from core.models.enums import (
     Criticality,
     FindingKind,
     FindingStatus,
+    GenericImportFormat,
     ImportStatus,
     IncidentStatus,
     Severity,
@@ -241,4 +242,27 @@ class ImportHistory(StrictModel):
     @field_validator("timestamp")
     @classmethod
     def timestamp_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class ImportFieldMapping(StrictModel):
+    id: NonEmptyString
+    project_id: NonEmptyString
+    format: GenericImportFormat = Field(strict=False)
+    fields: dict[str, str]
+    updated_at: datetime = Field(default_factory=utc_now)
+
+    @model_validator(mode="after")
+    def validate_mapping_fields(self) -> "ImportFieldMapping":
+        allowed = {"title", "severity", "asset", "description", "cve", "uri", "evidence"}
+        required = {"title", "severity", "asset", "evidence"}
+        if self.fields.keys() - allowed:
+            raise ValueError("field mapping contains an unsupported target field")
+        if required - self.fields.keys() or any(not self.fields.get(key) for key in required):
+            raise ValueError("title, severity, asset, and evidence mappings are required")
+        return self
+
+    @field_validator("updated_at")
+    @classmethod
+    def updated_at_must_be_utc(cls, value: datetime) -> datetime:
         return ensure_utc(value)
