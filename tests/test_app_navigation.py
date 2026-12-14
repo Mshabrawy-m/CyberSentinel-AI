@@ -35,8 +35,8 @@ PAGES = [
     (
         "ui/pages/soc_logs.py",
         "SOC Logs",
-        "Normalize security logs for rule-based investigation.",
-        "No log source is bound to an asset. Import a web server log and pick this asset.",
+        "Normalize security logs and bind each source to one project asset.",
+        "No project exists. Create a project before importing security logs.",
     ),
     (
         "ui/pages/detections.py",

@@ -106,9 +106,7 @@ class ProjectBundleService:
         project = self._repos.projects.get(project_id)
         if project is None:
             raise BundleError(f"Project {project_id} does not exist.")
-        assets = [
-            record for record in self._repos.assets.list() if record.project_id == project_id
-        ]
+        assets = [record for record in self._repos.assets.list() if record.project_id == project_id]
         asset_ids = {record.id for record in assets}
         findings = [
             record for record in self._repos.findings.list() if record.asset_id in asset_ids
@@ -146,9 +144,7 @@ class ProjectBundleService:
             record for record in self._repos.agent_runs.list() if record.input_ref in related_ids
         ]
         related_ids.update(record.id for record in agent_runs)
-        audits = [
-            record for record in self._repos.audit.list() if record.entity_id in related_ids
-        ]
+        audits = [record for record in self._repos.audit.list() if record.entity_id in related_ids]
         body: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "created_at": utc_now().isoformat(),
@@ -185,7 +181,11 @@ class ProjectBundleService:
         )
         records = [record for repository, batch in target_repositories for record in batch]
         for record in records:
-            if hasattr(record, "project_id") and record.project_id != project_id:
+            if (
+                hasattr(record, "project_id")
+                and record.project_id is not None
+                and record.project_id != project_id
+            ):
                 raise BundleError("Bundle contains records assigned to a different project.")
         for repository, batch in target_repositories:
             existing_ids = {record.id for record in repository.list()}

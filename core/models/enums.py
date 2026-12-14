@@ -66,6 +66,12 @@ class ImportStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class LogImportFormat(StrEnum):
+    CSV = "csv"
+    JSON = "json"
+    NDJSON = "ndjson"
+
+
 class GenericImportFormat(StrEnum):
     CSV = "generic_csv"
     JSON = "generic_json"

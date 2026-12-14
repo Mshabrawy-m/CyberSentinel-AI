@@ -12,6 +12,7 @@ from core.models.entities import (
     ImportFieldMapping,
     ImportHistory,
     Incident,
+    LogFieldMapping,
     Project,
     SecurityEvent,
 )
@@ -25,6 +26,7 @@ from core.models.enums import (
     GenericImportFormat,
     ImportStatus,
     IncidentStatus,
+    LogImportFormat,
     Severity,
 )
 
@@ -48,6 +50,8 @@ __all__ = [
     "ImportHistory",
     "ImportFieldMapping",
     "ImportStatus",
+    "LogFieldMapping",
+    "LogImportFormat",
     "GenericImportFormat",
     "Project",
     "SecurityEvent",

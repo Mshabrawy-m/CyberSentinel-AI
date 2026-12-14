@@ -1,0 +1,142 @@
+"""Shared bounded parsing result and event normalization helpers."""
+
+import re
+from datetime import UTC, datetime
+from ipaddress import ip_address
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from core.ids import content_hash, event_dedup_key, id_from_hash
+from core.models import SecurityEvent
+
+MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_LOG_ROWS = 100_000
+MAX_LINE_LENGTH = 8192
+MAX_FIELD_LENGTH = 4096
+MAX_ERRORS = 1000
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+class EventImportResult(BaseModel):
+    """Bounded parse output with skipped-row diagnostics for preview."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    events: list[SecurityEvent] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    counts: dict[str, int] = Field(default_factory=dict)
+    status: str
+
+
+def clean_text(value: Any) -> str:
+    if value is None:
+        return ""
+    return _CONTROL_CHARACTERS.sub(" ", str(value))[:MAX_FIELD_LENGTH].strip()
+
+
+def normalize_timestamp(value: str, timezone_name: str) -> tuple[datetime, datetime, bool]:
+    """Return UTC time, original time, and whether a timezone was assumed."""
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError("timestamp is not valid ISO-8601") from exc
+    if parsed.tzinfo is not None and parsed.utcoffset() is not None:
+        return parsed.astimezone(UTC), parsed, False
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("project timezone is not a recognized IANA timezone") from exc
+    first = parsed.replace(tzinfo=zone, fold=0)
+    second = parsed.replace(tzinfo=zone, fold=1)
+    if first.utcoffset() != second.utcoffset():
+        # Ambiguous fall-back time is resolved consistently to the first occurrence.
+        if first.astimezone(UTC).astimezone(zone).replace(tzinfo=None) != parsed:
+            raise ValueError("timestamp falls in a nonexistent local time during a DST change")
+    return first.astimezone(UTC), parsed, True
+
+
+def make_event(
+    record: dict[str, Any],
+    *,
+    mapping: dict[str, str],
+    raw_line: str,
+    source_id: str,
+    project_id: str,
+    asset_id: str,
+    timezone_name: str,
+    year_assumed: bool = False,
+    timestamp_override: datetime | None = None,
+    auth_user: str | None = None,
+    src_port: int | None = None,
+    action: str | None = None,
+    outcome: str | None = None,
+) -> SecurityEvent:
+    values = {
+        target: clean_text(record.get(source_column)) for target, source_column in mapping.items()
+    }
+    if timestamp_override is None:
+        timestamp_value = values.get("ts", "")
+        if not timestamp_value:
+            raise ValueError("timestamp field is empty")
+        ts, original_ts, tz_assumed = normalize_timestamp(timestamp_value, timezone_name)
+    else:
+        ts, original_ts, tz_assumed = normalize_timestamp(
+            timestamp_override.isoformat(), timezone_name
+        )
+
+    src_ip = _optional_ip(values.get("src_ip", ""), "source IP")
+    dest_ip = _optional_ip(values.get("dest_ip", ""), "destination IP")
+    status = _optional_int(values.get("status", ""), "status", low=100, high=599)
+    method = values.get("method") or None
+    uri = values.get("uri") or None
+    line_hash = content_hash(raw_line)
+    dedup_key = event_dedup_key(
+        ts, str(src_ip or ""), method or "", uri or "", status or "", line_hash
+    )
+    return SecurityEvent(
+        id=id_from_hash("EVT", dedup_key),
+        project_id=project_id,
+        asset_id=asset_id,
+        ts=ts,
+        original_ts=original_ts,
+        tz_assumed=tz_assumed,
+        year_assumed=year_assumed,
+        src_ip=src_ip,
+        dest_ip=dest_ip,
+        user=auth_user if auth_user is not None else (values.get("user") or None),
+        method=method,
+        uri=uri,
+        status=status,
+        src_port=src_port,
+        ua=values.get("ua") or None,
+        action=action if action is not None else (values.get("action") or None),
+        outcome=outcome if outcome is not None else (values.get("outcome") or None),
+        source_id=source_id,
+        dedup_key=dedup_key,
+    )
+
+
+def _optional_ip(value: str, label: str):
+    if not value:
+        return None
+    try:
+        return ip_address(value)
+    except ValueError as exc:
+        raise ValueError(f"{label} is invalid") from exc
+
+
+def _optional_int(value: str, label: str, *, low: int, high: int) -> int | None:
+    if not value:
+        return None
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise ValueError(f"{label} is not an integer") from exc
+    if not low <= parsed <= high:
+        raise ValueError(f"{label} must be between {low} and {high}")
+    return parsed

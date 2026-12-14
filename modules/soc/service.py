@@ -1,0 +1,100 @@
+"""Project-scoped mapped security log import operations."""
+
+from typing import Literal
+
+from core.ids import stable_id
+from core.models import Asset, LogFieldMapping, LogImportFormat, Project
+from core.repositories.protocol import Repository
+from modules.soc.event_store import EventStore
+from modules.soc.parsers.common import EventImportResult
+from modules.soc.parsers.tabular import log_columns, parse_tabular_logs
+
+TabularFormat = Literal["csv", "json", "ndjson"]
+
+
+class SocLogService:
+    """Validate project/asset binding and coordinate pure log parsers."""
+
+    def __init__(
+        self,
+        *,
+        projects: Repository[Project],
+        assets: Repository[Asset],
+        field_mappings: Repository[LogFieldMapping],
+        event_store: EventStore,
+    ) -> None:
+        self._projects = projects
+        self._assets = assets
+        self._field_mappings = field_mappings
+        self._event_store = event_store
+
+    def columns(self, raw: bytes, format: TabularFormat) -> list[str]:
+        return log_columns(raw, format)
+
+    def field_mapping(self, project_id: str, format: TabularFormat) -> LogFieldMapping | None:
+        return self._field_mappings.get(
+            stable_id("LMAP", {"project": project_id, "format": format})
+        )
+
+    def save_field_mapping(
+        self, project_id: str, format: TabularFormat, fields: dict[str, str]
+    ) -> LogFieldMapping:
+        if self._projects.get(project_id) is None:
+            raise ValueError("Select an existing project to save log mapping.")
+        mapping = LogFieldMapping(
+            id=stable_id("LMAP", {"project": project_id, "format": format}),
+            project_id=project_id,
+            format=LogImportFormat(format),
+            fields=fields,
+        )
+        self._field_mappings.save(mapping)
+        return mapping
+
+    def parse_tabular(
+        self,
+        raw: bytes,
+        filename: str,
+        *,
+        project_id: str,
+        asset_id: str,
+        format: TabularFormat,
+        mapping: dict[str, str],
+        timezone_name: str,
+    ) -> EventImportResult:
+        project = self._projects.get(project_id)
+        asset = self._assets.get(asset_id)
+        if project is None:
+            return _rejected("Select an existing project before importing logs.")
+        if asset is None or asset.project_id != project.id:
+            return _rejected("Selected asset does not belong to the selected project.")
+        return parse_tabular_logs(
+            raw,
+            filename,
+            project_id=project_id,
+            asset_id=asset_id,
+            format=format,
+            mapping=mapping,
+            timezone_name=timezone_name,
+        )
+
+    def commit_import(self, project_id: str, asset_id: str, result: EventImportResult) -> int:
+        if result.status == "rejected":
+            raise ValueError("Rejected log parse results cannot be committed.")
+        project = self._projects.get(project_id)
+        asset = self._assets.get(asset_id)
+        if project is None or asset is None or asset.project_id != project.id:
+            raise ValueError("Selected asset does not belong to the selected project.")
+        if any(
+            event.project_id != project_id or event.asset_id != asset_id for event in result.events
+        ):
+            raise ValueError("Parsed events are not bound to the selected project and asset.")
+        return self._event_store.add_many(result.events)
+
+
+def _rejected(message: str) -> EventImportResult:
+    return EventImportResult(
+        events=[],
+        errors=[message],
+        counts={"records_seen": 0, "events": 0, "invalid_rows": 0},
+        status="rejected",
+    )

@@ -1,7 +1,194 @@
-from ui.pages._shell import render_page
+"""Map, preview, and import structured security event logs."""
 
-render_page(
+import pandas as pd
+import streamlit as st
+
+from core.ids import content_hash
+from core.models import Asset, LogFieldMapping, Project, SecurityEvent
+from core.repositories.session import session_repository, session_value, set_session_value
+from modules.soc.event_store import EventStore
+from modules.soc.parsers.common import EventImportResult
+from modules.soc.service import SocLogService, TabularFormat
+from ui.components import data_table, empty_state, kpi_strip, page_header
+
+_PENDING_KEY = "soc.pending.import"
+_FIELDS = ("ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome")
+_FORMATS: dict[str, TabularFormat] = {"CSV": "csv", "JSON": "json", "NDJSON": "ndjson"}
+
+page_header(
     "SOC Logs",
-    "Normalize security logs for rule-based investigation.",
-    "No log source is bound to an asset. Import a web server log and pick this asset.",
+    "Normalize security logs and bind each source to one project asset.",
+    key="soc-logs",
 )
+project_repo = session_repository(Project)
+asset_repo = session_repository(Asset)
+event_store = EventStore(session_repository(SecurityEvent))
+service = SocLogService(
+    projects=project_repo,
+    assets=asset_repo,
+    field_mappings=session_repository(LogFieldMapping),
+    event_store=event_store,
+)
+projects = project_repo.list()
+
+if not projects:
+    empty_state("No project exists. Create a project before importing security logs.")
+else:
+    project_labels = {project.id: project.name for project in projects}
+    project_id = st.selectbox(
+        "Project",
+        list(project_labels),
+        format_func=lambda value: project_labels[value],
+        key="soc-project",
+    )
+    assets = [asset for asset in asset_repo.list() if asset.project_id == project_id]
+    if not assets:
+        empty_state(
+            "No asset belongs to this project. Register an asset before binding a log source."
+        )
+    else:
+        asset_labels = {asset.id: asset.name for asset in assets}
+        asset_id = st.selectbox(
+            "Bind log source to asset",
+            list(asset_labels),
+            format_func=lambda value: asset_labels[value],
+            key="soc-asset",
+        )
+        format_label = st.selectbox("Log format", list(_FORMATS), key="soc-format")
+        log_format = _FORMATS[format_label]
+        uploaded = st.file_uploader(
+            "Log file",
+            type=["csv", "json", "ndjson", "jsonl"],
+            max_upload_size=20,
+            key="soc-upload",
+        )
+        raw = uploaded.getvalue() if uploaded is not None else None
+        mapping: dict[str, str] = {}
+        columns: list[str] = []
+        if raw is not None:
+            try:
+                columns = service.columns(raw, log_format)
+            except ValueError as exc:
+                st.error(str(exc))
+            saved = service.field_mapping(project_id, log_format)
+            st.caption("Map source columns to normalized event fields. Timestamp is required.")
+            for field in _FIELDS:
+                options = ["Not mapped", *columns]
+                saved_column = saved.fields.get(field) if saved else None
+                index = options.index(saved_column) if saved_column in options else 0
+                selected = st.selectbox(
+                    f"{field.replace('_', ' ').title()} column",
+                    options,
+                    index=index,
+                    key=f"soc-map-{field}",
+                )
+                if selected != "Not mapped":
+                    mapping[field] = selected
+            if st.button(
+                "Save mapping for this project",
+                key="soc-save-mapping",
+                disabled=not mapping.get("ts"),
+            ):
+                try:
+                    service.save_field_mapping(project_id, log_format, mapping)
+                    st.success("Log field mapping saved for this project and format.")
+                except ValueError as exc:
+                    st.error(f"Mapping was not saved: {exc}")
+
+        project = project_repo.get(project_id)
+        timezone_name = project.timezone if project is not None else "UTC"
+        current_fingerprint = (
+            project_id,
+            asset_id,
+            format_label,
+            uploaded.name if uploaded else "",
+            content_hash(raw) if raw is not None else "",
+            tuple(sorted(mapping.items())),
+        )
+        if st.button(
+            "Parse log file",
+            type="primary",
+            disabled=raw is None or not mapping.get("ts"),
+            key="soc-parse",
+        ):
+            parsed = service.parse_tabular(
+                raw or b"",
+                uploaded.name if uploaded else "logs",
+                project_id=project_id,
+                asset_id=asset_id,
+                format=log_format,
+                mapping=mapping,
+                timezone_name=timezone_name,
+            )
+            set_session_value(
+                _PENDING_KEY,
+                {"fingerprint": current_fingerprint, "result": parsed},
+            )
+
+        pending = session_value(_PENDING_KEY)
+        preview: EventImportResult | None = None
+        if isinstance(pending, dict) and pending.get("fingerprint") == current_fingerprint:
+            if isinstance(pending.get("result"), EventImportResult):
+                preview = pending["result"]
+        if preview is not None:
+            st.subheader("Parse summary")
+            kpi_strip(
+                [
+                    (label.replace("_", " ").title(), f"{count:,}")
+                    for label, count in preview.counts.items()
+                ]
+            )
+            st.caption(
+                f"Status: {preview.status}. Parsed events remain in preview until confirmation."
+            )
+            for error in preview.errors:
+                st.error(error)
+            if preview.events:
+                frame = pd.DataFrame(
+                    [
+                        {
+                            "id": event.id,
+                            "timestamp (UTC)": event.ts.strftime("%Y-%m-%d %H:%M:%S UTC"),
+                            "source IP": str(event.src_ip or ""),
+                            "user": event.user or "",
+                            "method": event.method or "",
+                            "URI": event.uri or "",
+                            "status": event.status,
+                            "outcome": event.outcome or "",
+                        }
+                        for event in preview.events[:100]
+                    ]
+                )
+                data_table(
+                    frame,
+                    alt="First 100 normalized security events from the log preview",
+                    id_column="id",
+                    key="soc-preview",
+                )
+                if len(preview.events) > 100:
+                    st.caption(
+                        "Preview shows the first 100; confirmation imports all valid events."
+                    )
+            elif preview.status != "rejected":
+                empty_state("No valid events were extracted. Review the invalid-row report above.")
+
+            if preview.status == "rejected":
+                st.error(
+                    "This log cannot be imported. Correct the file or mapping, then parse again."
+                )
+            else:
+                confirmed = st.checkbox(
+                    "Confirm this log source belongs to the selected asset.",
+                    key="soc-confirm-asset",
+                )
+                if st.button(
+                    "Confirm and import events",
+                    disabled=not confirmed,
+                    key="soc-confirm-import",
+                ):
+                    try:
+                        count = service.commit_import(project_id, asset_id, preview)
+                        set_session_value(_PENDING_KEY, None)
+                        st.success(f"Imported {count:,} events.")
+                    except ValueError as exc:
+                        st.error(f"Events were not imported: {exc}")

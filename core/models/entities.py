@@ -25,6 +25,7 @@ from core.models.enums import (
     GenericImportFormat,
     ImportStatus,
     IncidentStatus,
+    LogImportFormat,
     Severity,
 )
 
@@ -115,17 +116,24 @@ class Finding(StrictModel):
 
 class SecurityEvent(StrictModel):
     id: NonEmptyString
+    project_id: NonEmptyString | None = None
+    asset_id: NonEmptyString | None = None
     ts: datetime
     original_ts: datetime | None = None
     tz_assumed: bool = False
+    year_assumed: bool = False
     src_ip: StrictIP | None = None
     dest_ip: StrictIP | None = None
     user: str | None = None
     method: str | None = None
     uri: str | None = None
     status: int | None = Field(default=None, ge=100, le=599)
+    src_port: int | None = Field(default=None, ge=1, le=65535)
     ua: str | None = None
+    action: str | None = None
+    outcome: str | None = None
     source_id: NonEmptyString
+    dedup_key: Sha256Hex | None = None
     tags: set[NonEmptyString] = Field(default_factory=set)
 
     @field_validator("ts")
@@ -139,8 +147,6 @@ class SecurityEvent(StrictModel):
             is_naive = self.original_ts.tzinfo is None or self.original_ts.utcoffset() is None
             if is_naive and not self.tz_assumed:
                 raise ValueError("naive original_ts requires tz_assumed=True")
-            if not is_naive:
-                ensure_utc(self.original_ts)
         return self
 
 
@@ -263,6 +269,39 @@ class ImportFieldMapping(StrictModel):
             raise ValueError("field mapping contains an unsupported target field")
         if required - self.fields.keys() or any(not self.fields.get(key) for key in required):
             raise ValueError("title, severity, asset, and evidence mappings are required")
+        return self
+
+    @field_validator("updated_at")
+    @classmethod
+    def updated_at_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
+class LogFieldMapping(StrictModel):
+    id: NonEmptyString
+    project_id: NonEmptyString
+    format: LogImportFormat = Field(strict=False)
+    fields: dict[str, str]
+    updated_at: datetime = Field(default_factory=utc_now)
+
+    @model_validator(mode="after")
+    def validate_mapping_fields(self) -> "LogFieldMapping":
+        allowed = {
+            "ts",
+            "src_ip",
+            "dest_ip",
+            "user",
+            "method",
+            "uri",
+            "status",
+            "ua",
+            "action",
+            "outcome",
+        }
+        if self.fields.keys() - allowed:
+            raise ValueError("log field mapping contains an unsupported target field")
+        if not self.fields.get("ts"):
+            raise ValueError("timestamp field mapping is required")
         return self
 
     @field_validator("updated_at")
