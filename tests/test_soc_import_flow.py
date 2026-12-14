@@ -1,8 +1,12 @@
 """AppTest mapped log import flow with preview-before-confirm."""
 
+from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
 from core.models import Asset, Project
+
+DEMO_AUTH = Path(__file__).parents[1] / "data" / "demo" / "auth.log"
 
 
 def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
@@ -38,3 +42,28 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
     assert not app.exception
     assert len(event_repo.list()) == 1
     assert event_repo.list()[0].asset_id == "AST-socflow"
+
+
+def test_soc_auth_log_asks_for_year_and_previews_parsed_ssh_events():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.switch_page("ui/pages/projects.py").run(timeout=10)
+    app.session_state["core.repository.core.models.entities.Project"].save(
+        Project(id="PRJ-authflow", name="Auth flow")
+    )
+    app.session_state["core.repository.core.models.entities.Asset"].save(
+        Asset(
+            id="AST-authflow",
+            project_id="PRJ-authflow",
+            name="Auth host",
+            type="host",
+            criticality="medium",
+        )
+    )
+    app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
+    app.selectbox(key="soc-format").select("Linux auth.log").run(timeout=10)
+    app.file_uploader(key="soc-upload").upload("auth.log", DEMO_AUTH.read_bytes()).run(timeout=10)
+    assert app.number_input(key="soc-auth-year").value == 2026
+    app.button(key="soc-parse").click().run(timeout=10)
+    assert not app.exception
+    assert len(app.dataframe[0].value) == 6
+    assert not app.session_state["core.repository.core.models.entities.SecurityEvent"].list()

@@ -1,5 +1,7 @@
 """Map, preview, and import structured security event logs."""
 
+from datetime import datetime
+
 import pandas as pd
 import streamlit as st
 
@@ -8,12 +10,12 @@ from core.models import Asset, LogFieldMapping, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
 from modules.soc.event_store import EventStore
 from modules.soc.parsers.common import EventImportResult
-from modules.soc.service import SocLogService, TabularFormat
+from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
 
 _PENDING_KEY = "soc.pending.import"
 _FIELDS = ("ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome")
-_FORMATS: dict[str, TabularFormat] = {"CSV": "csv", "JSON": "json", "NDJSON": "ndjson"}
+_FORMATS = {"CSV": "csv", "JSON": "json", "NDJSON": "ndjson", "Linux auth.log": "auth_log"}
 
 page_header(
     "SOC Logs",
@@ -58,14 +60,14 @@ else:
         log_format = _FORMATS[format_label]
         uploaded = st.file_uploader(
             "Log file",
-            type=["csv", "json", "ndjson", "jsonl"],
+            type=["csv", "json", "ndjson", "jsonl", "log", "txt"],
             max_upload_size=20,
             key="soc-upload",
         )
         raw = uploaded.getvalue() if uploaded is not None else None
         mapping: dict[str, str] = {}
         columns: list[str] = []
-        if raw is not None:
+        if raw is not None and log_format != "auth_log":
             try:
                 columns = service.columns(raw, log_format)
             except ValueError as exc:
@@ -97,6 +99,20 @@ else:
 
         project = project_repo.get(project_id)
         timezone_name = project.timezone if project is not None else "UTC"
+        auth_year = None
+        if log_format == "auth_log":
+            auth_year = st.number_input(
+                "Syslog year (choose the year for the first timestamp)",
+                min_value=1970,
+                max_value=9998,
+                value=datetime.now().year,
+                step=1,
+                key="soc-auth-year",
+            )
+            st.caption(
+                "Syslog timestamps omit year and timezone; both are assumed using the "
+                "chosen year and project timezone."
+            )
         current_fingerprint = (
             project_id,
             asset_id,
@@ -104,22 +120,33 @@ else:
             uploaded.name if uploaded else "",
             content_hash(raw) if raw is not None else "",
             tuple(sorted(mapping.items())),
+            auth_year,
         )
         if st.button(
             "Parse log file",
             type="primary",
-            disabled=raw is None or not mapping.get("ts"),
+            disabled=raw is None or (log_format != "auth_log" and not mapping.get("ts")),
             key="soc-parse",
         ):
-            parsed = service.parse_tabular(
-                raw or b"",
-                uploaded.name if uploaded else "logs",
-                project_id=project_id,
-                asset_id=asset_id,
-                format=log_format,
-                mapping=mapping,
-                timezone_name=timezone_name,
-            )
+            if log_format == "auth_log":
+                parsed = service.parse_auth(
+                    raw or b"",
+                    uploaded.name if uploaded else "auth.log",
+                    project_id=project_id,
+                    asset_id=asset_id,
+                    year=int(auth_year or datetime.now().year),
+                    timezone_name=timezone_name,
+                )
+            else:
+                parsed = service.parse_tabular(
+                    raw or b"",
+                    uploaded.name if uploaded else "logs",
+                    project_id=project_id,
+                    asset_id=asset_id,
+                    format=log_format,
+                    mapping=mapping,
+                    timezone_name=timezone_name,
+                )
             set_session_value(
                 _PENDING_KEY,
                 {"fingerprint": current_fingerprint, "result": parsed},
