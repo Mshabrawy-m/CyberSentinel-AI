@@ -130,6 +130,8 @@ def parse_auth_log(
             if len(errors) >= MAX_ERRORS:
                 errors.append(f"Further row errors omitted after {MAX_ERRORS} invalid rows.")
                 break
+    events.sort(key=lambda event: event.ts)
+    events.sort(key=lambda event: event.ts)
     return _result(events, errors, records_seen)
 
 

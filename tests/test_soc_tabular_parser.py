@@ -84,6 +84,21 @@ def test_naive_time_uses_project_timezone_and_dst_edges_are_deterministic():
     assert "nonexistent local time" in nonexistent.errors[0]
 
 
+
+
+def test_events_are_sorted_utc_with_stable_order_for_equal_timestamps():
+    raw = (
+        b"timestamp,client,path\n"
+        b"2026-12-14T12:00:00+02:00,192.0.2.2,/later\n"
+        b"2026-12-14T08:00:00Z,192.0.2.3,/first-tie\n"
+        b"2026-12-14T08:00:00+00:00,192.0.2.4,/second-tie\n"
+    )
+    result = _parse(raw, "csv", {"ts": "timestamp", "src_ip": "client", "uri": "path"})
+    assert [event.uri for event in result.events] == ["/first-tie", "/second-tie", "/later"]
+    assert result.events[-1].original_ts.utcoffset().total_seconds() == 7200
+    assert all(event.ts.tzinfo == UTC for event in result.events)
+
+
 @pytest.mark.parametrize(
     "raw,format",
     [

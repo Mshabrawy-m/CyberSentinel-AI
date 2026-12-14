@@ -69,6 +69,8 @@ def parse_tabular_logs(
                 break
             continue
         events.append(event)
+    events.sort(key=lambda event: event.ts)
+    events.sort(key=lambda event: event.ts)
     return _result(events, errors, len(records), columns=len(columns))
 
 
