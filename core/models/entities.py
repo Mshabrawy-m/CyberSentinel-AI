@@ -127,7 +127,11 @@ class SecurityEvent(StrictModel):
     user: str | None = None
     method: str | None = None
     uri: str | None = None
+    query: str | None = None
+    protocol: str | None = None
     status: int | None = Field(default=None, ge=100, le=599)
+    response_size: int | None = Field(default=None, ge=0)
+    referrer: str | None = None
     src_port: int | None = Field(default=None, ge=1, le=65535)
     ua: str | None = None
     action: str | None = None

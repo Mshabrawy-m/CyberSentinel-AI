@@ -10,4 +10,5 @@ testpaths = ["tests"]
 pythonpath = ["."]
 python_files = ["test_*.py"]
 addopts = "-ra"
+markers = ["slow: resource and throughput checks"]
 

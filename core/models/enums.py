@@ -67,6 +67,7 @@ class ImportStatus(StrEnum):
 
 
 class LogImportFormat(StrEnum):
+    CLF = "clf"
     CSV = "csv"
     JSON = "json"
     NDJSON = "ndjson"

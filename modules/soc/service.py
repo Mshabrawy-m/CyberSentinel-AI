@@ -7,6 +7,7 @@ from core.models import Asset, LogFieldMapping, LogImportFormat, Project
 from core.repositories.protocol import Repository
 from modules.soc.event_store import EventCommitResult, EventImportEstimate, EventStore
 from modules.soc.parsers.auth_log import parse_auth_log
+from modules.soc.parsers.clf import parse_clf_logs
 from modules.soc.parsers.common import EventImportResult
 from modules.soc.parsers.tabular import log_columns, parse_tabular_logs
 
@@ -100,6 +101,29 @@ class SocLogService:
             project_id=project_id,
             asset_id=asset_id,
             year=year,
+            timezone_name=timezone_name,
+        )
+
+    def parse_clf(
+        self,
+        raw: bytes,
+        filename: str,
+        *,
+        project_id: str,
+        asset_id: str,
+        timezone_name: str,
+    ) -> EventImportResult:
+        project = self._projects.get(project_id)
+        asset = self._assets.get(asset_id)
+        if project is None:
+            return _rejected("Select an existing project before importing logs.")
+        if asset is None or asset.project_id != project.id:
+            return _rejected("Selected asset does not belong to the selected project.")
+        return parse_clf_logs(
+            raw,
+            filename,
+            project_id=project_id,
+            asset_id=asset_id,
             timezone_name=timezone_name,
         )
 

@@ -15,7 +15,13 @@ from ui.components import data_table, empty_state, kpi_strip, page_header
 
 _PENDING_KEY = "soc.pending.import"
 _FIELDS = ("ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome")
-_FORMATS = {"CSV": "csv", "JSON": "json", "NDJSON": "ndjson", "Linux auth.log": "auth_log"}
+_FORMATS = {
+    "Apache/Nginx Combined Log Format": "clf",
+    "CSV": "csv",
+    "JSON": "json",
+    "NDJSON": "ndjson",
+    "Linux auth.log": "auth_log",
+}
 
 
 def _format_bytes(value: int) -> str:
@@ -95,7 +101,7 @@ else:
         raw = uploaded.getvalue() if uploaded is not None else None
         mapping: dict[str, str] = {}
         columns: list[str] = []
-        if raw is not None and log_format != "auth_log":
+        if raw is not None and log_format not in {"auth_log", "clf"}:
             try:
                 columns = service.columns(raw, log_format)
             except ValueError as exc:
@@ -153,10 +159,19 @@ else:
         if st.button(
             "Parse log file",
             type="primary",
-            disabled=raw is None or (log_format != "auth_log" and not mapping.get("ts")),
+            disabled=raw is None
+            or (log_format not in {"auth_log", "clf"} and not mapping.get("ts")),
             key="soc-parse",
         ):
-            if log_format == "auth_log":
+            if log_format == "clf":
+                parsed = service.parse_clf(
+                    raw or b"",
+                    uploaded.name if uploaded else "access.log",
+                    project_id=project_id,
+                    asset_id=asset_id,
+                    timezone_name=timezone_name,
+                )
+            elif log_format == "auth_log":
                 parsed = service.parse_auth(
                     raw or b"",
                     uploaded.name if uploaded else "auth.log",

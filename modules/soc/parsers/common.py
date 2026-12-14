@@ -1,6 +1,9 @@
 """Shared bounded parsing result and event normalization helpers."""
 
+import csv
+import io
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from ipaddress import ip_address
 from typing import Any
@@ -27,7 +30,54 @@ class EventImportResult(BaseModel):
     events: list[SecurityEvent] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     counts: dict[str, int] = Field(default_factory=dict)
+    invalid_report: "InvalidRowReport | None" = None
     status: str
+
+
+class InvalidRowExample(BaseModel):
+    line_number: int
+    reason: str
+    example: str
+
+
+class InvalidRowReport(BaseModel):
+    total_lines: int
+    parsed: int
+    skipped: int
+    reasons: dict[str, int]
+    examples: list[InvalidRowExample]
+
+
+def make_invalid_report(
+    total_lines: int,
+    parsed: int,
+    invalid_rows: list[tuple[int, str, str]],
+) -> InvalidRowReport:
+    """Build a bounded, sanitized report for invalid input lines."""
+    safe_rows = [
+        (line, clean_text(reason)[:200], clean_text(raw)[:200])
+        for line, reason, raw in invalid_rows
+    ]
+    return InvalidRowReport(
+        total_lines=total_lines,
+        parsed=parsed,
+        skipped=len(safe_rows),
+        reasons=dict(Counter(reason for _, reason, _ in safe_rows)),
+        examples=[
+            InvalidRowExample(line_number=line, reason=reason, example=example)
+            for line, reason, example in safe_rows[:50]
+        ],
+    )
+
+
+def invalid_report_csv(report: InvalidRowReport) -> bytes:
+    """Export only invalid source line numbers and their reason."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["line_number", "reason"])
+    for example in report.examples:
+        writer.writerow([example.line_number, example.reason])
+    return output.getvalue().encode("utf-8")
 
 
 def clean_text(value: Any) -> str:
@@ -44,7 +94,10 @@ def normalize_timestamp(value: str, timezone_name: str) -> tuple[datetime, datet
     try:
         parsed = datetime.fromisoformat(text)
     except ValueError as exc:
-        raise ValueError("timestamp is not valid ISO-8601") from exc
+        try:
+            parsed = datetime.strptime(value.strip(), "%d/%b/%Y:%H:%M:%S %z")
+        except ValueError:
+            raise ValueError("timestamp is not valid ISO-8601 or Apache CLF") from exc
     if parsed.tzinfo is not None and parsed.utcoffset() is not None:
         return parsed.astimezone(UTC), parsed, False
     try:
@@ -75,6 +128,10 @@ def make_event(
     src_port: int | None = None,
     action: str | None = None,
     outcome: str | None = None,
+    query: str | None = None,
+    protocol: str | None = None,
+    response_size: int | None = None,
+    referrer: str | None = None,
 ) -> SecurityEvent:
     values = {
         target: clean_text(record.get(source_column)) for target, source_column in mapping.items()
@@ -111,7 +168,11 @@ def make_event(
         user=auth_user if auth_user is not None else (values.get("user") or None),
         method=method,
         uri=uri,
+        query=query,
+        protocol=protocol,
         status=status,
+        response_size=response_size,
+        referrer=referrer,
         src_port=src_port,
         ua=values.get("ua") or None,
         action=action if action is not None else (values.get("action") or None),

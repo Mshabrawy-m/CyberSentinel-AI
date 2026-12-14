@@ -26,6 +26,7 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
         )
     )
     app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
+    app.selectbox(key="soc-format").select("CSV").run(timeout=10)
     raw = b"time,client,route,verb\n2026-12-14T10:00:00Z,192.0.2.5,/login,GET\n"
     app.file_uploader(key="soc-upload").upload("events.csv", raw).run(timeout=10)
     mapping = {"ts": "time", "src_ip": "client", "uri": "route", "method": "verb"}
@@ -72,3 +73,34 @@ def test_soc_auth_log_asks_for_year_and_previews_parsed_ssh_events():
     assert not app.exception
     assert len(app.dataframe[0].value) == 6
     assert not app.session_state["core.repository.core.models.entities.SecurityEvent"].list()
+
+
+
+
+def test_soc_clf_is_bound_to_asset_and_requires_confirmation():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.switch_page("ui/pages/projects.py").run(timeout=10)
+    app.session_state["core.repository.core.models.entities.Project"].save(
+        Project(id="PRJ-clfflow", name="CLF flow"))
+    app.session_state["core.repository.core.models.entities.Asset"].save(
+        Asset(
+            id="AST-clfflow",
+            project_id="PRJ-clfflow",
+            name="Web host",
+            type="web",
+            criticality="medium",
+        )
+    )
+    app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
+    app.selectbox(key="soc-format").select("Apache/Nginx Combined Log Format").run(timeout=10)
+    raw = b'192.0.2.5 - - [14/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 12 "-" "test"'
+    app.file_uploader(key="soc-upload").upload("access.log", raw).run(timeout=10)
+    app.button(key="soc-parse").click().run(timeout=10)
+    assert not app.exception
+    event_repo = app.session_state["core.repository.core.models.entities.SecurityEvent"]
+    assert len(app.dataframe[0].value) == 1
+    assert not event_repo.list()
+    app.checkbox(key="soc-confirm-asset").check().run(timeout=10)
+    app.button(key="soc-confirm-import").click().run(timeout=10)
+    assert not app.exception
+    assert event_repo.list()[0].asset_id == "AST-clfflow"
