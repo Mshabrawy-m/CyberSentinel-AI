@@ -115,7 +115,18 @@ class SocLogService:
         if result.status == "rejected":
             raise ValueError("Rejected log parse results cannot be committed.")
         self._validate_binding(project_id, asset_id, result)
-        return self._event_store.add_many(project_id, result.events)
+        asset = self._assets.get(asset_id)
+        assert asset is not None  # Binding validation above guarantees the asset exists.
+        tester_ips = {str(value) for value in asset.tester_ips}
+        tagged_events = []
+        for event in result.events:
+            tags = set(event.tags)
+            if event.src_ip is not None and str(event.src_ip) in tester_ips:
+                tags.add("assessment_activity")
+            else:
+                tags.discard("assessment_activity")
+            tagged_events.append(event.model_copy(update={"tags": tags}))
+        return self._event_store.add_many(project_id, tagged_events)
 
     def _validate_binding(self, project_id: str, asset_id: str, result: EventImportResult) -> None:
         project = self._projects.get(project_id)

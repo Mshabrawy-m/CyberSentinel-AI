@@ -31,6 +31,10 @@ page_header(
     "Normalize security logs and bind each source to one project asset.",
     key="soc-logs",
 )
+import_notice = session_value("soc.import.notice")
+if isinstance(import_notice, str):
+    st.success(import_notice)
+    set_session_value("soc.import.notice", None)
 project_repo = session_repository(Project)
 asset_repo = session_repository(Asset)
 event_store = EventStore(session_repository(SecurityEvent))
@@ -52,6 +56,21 @@ else:
         format_func=lambda value: project_labels[value],
         key="soc-project",
     )
+    project_events = event_store.list_for_project(project_id)
+    activity_count = sum("assessment_activity" in event.tags for event in project_events)
+    other_count = len(project_events) - activity_count
+    if project_events:
+        kpi_strip(
+            [
+                ("Total events", f"{len(project_events):,}"),
+                ("Assessment activity", f"{activity_count:,}"),
+                ("Other events", f"{other_count:,}"),
+            ]
+        )
+    else:
+        empty_state(
+            "No log events are stored for this project. Import a log and bind it to an asset."
+        )
     assets = [asset for asset in asset_repo.list() if asset.project_id == project_id]
     if not assets:
         empty_state(
@@ -238,10 +257,12 @@ else:
                     try:
                         committed = service.commit_import(project_id, asset_id, preview)
                         set_session_value(_PENDING_KEY, None)
-                        st.success(
+                        set_session_value(
+                            "soc.import.notice",
                             f"Imported {committed.imported:,} events; "
-                            f"{committed.duplicates_skipped:,} duplicates skipped."
+                            f"{committed.duplicates_skipped:,} duplicates skipped.",
                         )
+                        st.rerun()
                     except EventLimitError as exc:
                         st.error(str(exc))
                     except ValueError as exc:

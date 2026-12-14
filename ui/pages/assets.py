@@ -4,9 +4,10 @@ import pandas as pd
 import streamlit as st
 from pydantic import ValidationError
 
-from core.models import Asset, AuditLog, Criticality, Project
+from core.models import Asset, AuditLog, Criticality, Project, SecurityEvent
 from core.repositories.session import session_repository
 from modules.assets.service import AssetService
+from modules.soc.event_store import EventStore
 from ui.components import data_table, empty_state, page_header
 
 page_header(
@@ -162,6 +163,11 @@ else:
                         tester_ips=[
                             value.strip() for value in edit_testers.splitlines() if value.strip()
                         ],
+                    )
+                    EventStore(session_repository(SecurityEvent)).retag_asset(
+                        selected_asset.project_id,
+                        selected_asset.id,
+                        {value.strip() for value in edit_testers.splitlines() if value.strip()},
                     )
                     st.rerun()
                 except (ValidationError, ValueError) as exc:

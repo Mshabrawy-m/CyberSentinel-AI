@@ -3,6 +3,7 @@
 from core.models import Asset, LogFieldMapping, Project, SecurityEvent
 from core.repositories.in_memory import InMemoryRepository
 from modules.soc.event_store import EventStore
+from modules.soc.parsers.tabular import parse_tabular_logs
 from modules.soc.service import SocLogService
 
 
@@ -21,3 +22,51 @@ def test_log_field_mapping_is_reused_only_within_project_and_format():
     assert service.field_mapping("PRJ-maptest", "csv") == saved
     assert service.field_mapping("PRJ-maptest", "json") is None
     assert service.field_mapping("PRJ-other", "csv") is None
+
+
+def test_tester_ips_tag_at_ingest_and_retag_when_asset_tester_ips_change():
+    projects = InMemoryRepository(Project)
+    projects.save(Project(id="PRJ-tags", name="Tag test"))
+    assets = InMemoryRepository(Asset)
+    assets.save(
+        Asset(
+            id="AST-tags",
+            project_id="PRJ-tags",
+            name="Web host",
+            type="web",
+            criticality="medium",
+            tester_ips=["192.0.2.10"],
+        )
+    )
+    event_repo = InMemoryRepository(SecurityEvent)
+    store = EventStore(event_repo)
+    service = SocLogService(
+        projects=projects,
+        assets=assets,
+        field_mappings=InMemoryRepository(LogFieldMapping),
+        event_store=store,
+    )
+    parsed = parse_tabular_logs(
+        b"ts,src_ip,uri\n2026-12-14T10:00:00Z,192.0.2.10,/check\n"
+        b"2026-12-14T10:00:01Z,198.51.100.4,/login\n",
+        "events.csv",
+        project_id="PRJ-tags",
+        asset_id="AST-tags",
+        format="csv",
+        mapping={"ts": "ts", "src_ip": "src_ip", "uri": "uri"},
+        timezone_name="UTC",
+    )
+    result = service.commit_import("PRJ-tags", "AST-tags", parsed)
+    assert result.imported == 2
+    tagged = store.list_for_project("PRJ-tags")
+    assert sum("assessment_activity" in event.tags for event in tagged) == 1
+
+    store.retag_asset("PRJ-tags", "AST-tags", {"198.51.100.4"})
+    retagged = store.list_for_project("PRJ-tags")
+    assert sum("assessment_activity" in event.tags for event in retagged) == 1
+    assert "assessment_activity" in next(
+        event.tags for event in retagged if str(event.src_ip) == "198.51.100.4"
+    )
+    assert "assessment_activity" not in next(
+        event.tags for event in retagged if str(event.src_ip) == "192.0.2.10"
+    )

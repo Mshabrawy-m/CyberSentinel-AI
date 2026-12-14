@@ -22,6 +22,7 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
             name="Flow app",
             type="web",
             criticality="medium",
+            tester_ips=["192.0.2.5"],
         )
     )
     app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
@@ -42,6 +43,10 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
     assert not app.exception
     assert len(event_repo.list()) == 1
     assert event_repo.list()[0].asset_id == "AST-socflow"
+    assert "assessment_activity" in event_repo.list()[0].tags
+    assert any(
+        metric.label == "Assessment activity" and metric.value == "1" for metric in app.metric
+    )
 
 
 def test_soc_auth_log_asks_for_year_and_previews_parsed_ssh_events():

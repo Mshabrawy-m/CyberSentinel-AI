@@ -46,6 +46,24 @@ class EventStore:
     def count_for_project(self, project_id: str) -> int:
         return sum(event.project_id == project_id for event in self._events.list())
 
+    def retag_asset(self, project_id: str, asset_id: str, tester_ips: set[str]) -> int:
+        """Refresh assessment-activity tags after an asset's tester IPs change."""
+        normalized = {value.strip() for value in tester_ips}
+        changed = 0
+        for event in self.list_for_project(project_id):
+            if event.asset_id != asset_id:
+                continue
+            tags = set(event.tags)
+            is_tester = str(event.src_ip) in normalized if event.src_ip is not None else False
+            if is_tester:
+                tags.add("assessment_activity")
+            else:
+                tags.discard("assessment_activity")
+            if tags != event.tags:
+                self._events.save(event.model_copy(update={"tags": tags}))
+                changed += 1
+        return changed
+
     def estimate(self, project_id: str, events: Iterable[SecurityEvent]) -> EventImportEstimate:
         batch = list(events)
         existing = self.list_for_project(project_id)
