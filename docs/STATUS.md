@@ -6,6 +6,12 @@
 - After each task, check that a commit exists and tests are green before continuing.
 - If things get confusing, `git log --oneline` plus the latest Handoff block here are the reference.
 
+## Human reminders (assistant must repeat these at every gate)
+1. Validate parsers against real Nmap/ZAP exports (`tests/fixtures/pentest/real/`) — DUE BEFORE GATE B.
+2. Real Apache/Nginx log sample for CLF parser (`tests/fixtures/logs/real/`) — recommended before GATE B.
+3. Record deployed Streamlit URL in Snapshot; check GitHub Actions is green after every push.
+4. Re-check Streamlit Cloud memory after Gate B and Gate C.
+
 ## RESUME PROMPT (paste into a new agent chat)
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
@@ -60,6 +66,7 @@ Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add find
 - [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
 ### Phase 12 — AI (D28–32)
 - [ ] P12-1 redaction module · [ ] P12-2 Groq provider + structured output + retry/backoff · [ ] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [ ] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
+- P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32)** tag `gate-e`; STRETCH (only if passed): split into agents 4–7
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
 - [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [ ] P13-4 upload+prompt-injection security review · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
@@ -110,6 +117,7 @@ Day: 8 | Phase: 6 vulnerability & risk | Last green commit: feat(vuln): add find
 
 ## Blockers / known issues
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
+- Known issue: parsers not validated against real Nmap/ZAP exports.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
 - Task in progress: 
