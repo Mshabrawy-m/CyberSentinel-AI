@@ -1,6 +1,7 @@
 """Bounded parser for Apache/Nginx Combined Log Format."""
 
 import re
+from io import StringIO
 from urllib.parse import urlsplit
 
 from core.ids import content_hash
@@ -9,6 +10,7 @@ from modules.soc.parsers.common import (
     MAX_LINE_LENGTH,
     MAX_LOG_ROWS,
     EventImportResult,
+    InvalidRowCollector,
     make_event,
 )
 
@@ -36,26 +38,37 @@ def parse_clf_logs(
     except UnicodeDecodeError:
         return _result([], ["Combined log file is not valid UTF-8 text."], 0)
 
-    lines = text.splitlines()
-    if len(lines) > MAX_LOG_ROWS:
-        return _result(
-            [], [f"Log import exceeds the {MAX_LOG_ROWS:,}-row per-import cap."], len(lines)
-        )
     source_id = content_hash(raw)
     ordered_events = []
     errors = []
-    for line_number, line in enumerate(lines, start=1):
+    invalid_rows = InvalidRowCollector()
+    total_lines = 0
+
+    def record_invalid(line_number: int, reason: str, raw_line: str) -> None:
+        invalid_rows.add(line_number, reason, raw_line)
+        if len(errors) < 1000:
+            errors.append(f"Line {line_number}: {reason}")
+
+    for line_number, source_line in enumerate(StringIO(text), start=1):
+        total_lines = line_number
+        if line_number > MAX_LOG_ROWS:
+            return _result(
+                [], [f"Log import exceeds the {MAX_LOG_ROWS:,}-row per-import cap."], line_number
+            )
+        line = source_line.rstrip("\r\n")
         if len(line) > MAX_LINE_LENGTH:
-            errors.append(
-                f"Line {line_number} exceeds the {MAX_LINE_LENGTH}-character safety limit."
+            record_invalid(
+                line_number,
+                f"Line exceeds {MAX_LINE_LENGTH}-character safety limit",
+                line,
             )
             continue
         if "\x00" in line:
-            errors.append(f"Line {line_number} contains a null byte.")
+            record_invalid(line_number, "Line contains a null byte", line)
             continue
         matched = _CLF_LINE.fullmatch(line)
         if matched is None:
-            errors.append(f"Line {line_number} is not valid Combined Log Format.")
+            record_invalid(line_number, "Line is not valid Combined Log Format", line)
             continue
         fields = matched.groupdict()
         try:
@@ -92,15 +105,20 @@ def parse_clf_logs(
                 referrer=(fields["ref"] if fields["ref"] not in (None, "-") else None),
             )
         except (ValueError, OverflowError) as exc:
-            errors.append(f"Line {line_number}: {exc}")
+            record_invalid(line_number, str(exc), line)
             continue
         ordered_events.append((event.ts, line_number, event))
 
     events = [event for _, _, event in sorted(ordered_events, key=lambda item: (item[0], item[1]))]
-    return _result(events, errors, len(lines))
+    return _result(events, errors, total_lines, invalid_rows.report(total_lines, len(events)))
 
 
-def _result(events: list, errors: list[str], total_lines: int) -> EventImportResult:
+def _result(
+    events: list,
+    errors: list[str],
+    total_lines: int,
+    invalid_report=None,
+) -> EventImportResult:
     status = "partial" if errors and events else "ok"
     if errors and not events:
         status = "rejected"
@@ -114,5 +132,6 @@ def _result(events: list, errors: list[str], total_lines: int) -> EventImportRes
             "events": len(events),
             "invalid_rows": max(0, total_lines - len(events)),
         },
+        invalid_report=invalid_report,
         status=status,
     )

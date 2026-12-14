@@ -9,7 +9,7 @@ from core.ids import content_hash
 from core.models import Asset, LogFieldMapping, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
 from modules.soc.event_store import EventLimitError, EventStore
-from modules.soc.parsers.common import EventImportResult
+from modules.soc.parsers.common import EventImportResult, invalid_report_csv
 from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
 
@@ -226,6 +226,31 @@ else:
                 )
             for error in preview.errors:
                 st.error(error)
+            report = preview.invalid_report
+            if report is not None and report.skipped:
+                st.subheader("Invalid-row report")
+                st.caption(
+                    f"{report.total_lines:,} source lines; {report.parsed:,} parsed; "
+                    f"{report.skipped:,} skipped. Examples are limited to the first 50."
+                )
+                st.json(report.reasons)
+                examples = pd.DataFrame(
+                    [example.model_dump() for example in report.examples],
+                    columns=["line_number", "reason", "example"],
+                )
+                data_table(
+                    examples,
+                    alt="First 50 skipped log lines with sanitized reason and example",
+                    id_column=None,
+                    key="soc-invalid-rows",
+                )
+                st.download_button(
+                    "Download invalid line numbers and reasons",
+                    data=invalid_report_csv(report),
+                    file_name="invalid_rows.csv",
+                    mime="text/csv",
+                    key="soc-invalid-report-download",
+                )
             if preview.events:
                 frame = pd.DataFrame(
                     [

@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 7 SOC ingestion | Last green commit: fix(soc): sort normalized events by UTC | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): report invalid log rows | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P7-5** — Add bounded invalid-row reports and downloadable line/reason CSV.
+**GATE B (human steps)**
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -52,7 +52,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: fix(soc): sort normalized e
 ### Phase 6 — Vulnerability & risk (D12–16)
 - [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [x] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
-- [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
+- [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
 ### Phase 8 — Detection (D17–21)
 - [ ] P8-1 rule schema + YAML loader · [ ] P8-2 engine (threshold/window/group_by) · [ ] P8-3 R001–R012 · [ ] P8-4 replay/determinism test · [ ] P8-5 precision/recall on labels
@@ -75,6 +75,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: fix(soc): sort normalized e
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-14 | P7-5 | Added per-import total/parsed/skipped counts, full invalid-reason counts, first 50 sanitized examples, and CSV of all invalid line numbers/reasons; 138 tests pass; 50k CLF: 18.393 s, 209.0 MiB peak | feat(soc): report invalid log rows |
 | 2026-12-14 | P7-4 | Sorted tabular and auth.log parser events by normalized UTC timestamp while preserving input order for ties; aware/naive timestamps and DST edges covered; 20 parser tests pass | fix(soc): sort normalized events by UTC |
 | 2026-12-14 | P7-1 | Added bounded Combined Log Format parsing with anchored compiled regex, path/query and request metadata extraction, sorted UTC events, preview and asset-bound confirmation; targeted parser and AppTest pass | feat(soc): parse Combined Log Format |
 | 2026-12-14 | P7-7 | Imports bind events to the selected asset, tag tester IPs as assessment activity, refresh tags after asset edits, and show activity counts; 130 tests pass | feat(soc): tag tester-IP activity |
@@ -132,6 +133,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: fix(soc): sort normalized e
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 

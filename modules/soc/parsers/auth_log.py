@@ -10,6 +10,7 @@ from modules.soc.parsers.common import (
     MAX_LINE_LENGTH,
     MAX_LOG_ROWS,
     EventImportResult,
+    InvalidRowCollector,
     make_event,
 )
 
@@ -65,6 +66,7 @@ def parse_auth_log(
     previous_month: int | None = None
     events = []
     errors = []
+    invalid_rows = InvalidRowCollector()
     records_seen = 0
     for line_number, line in enumerate(lines, start=1):
         records_seen += 1
@@ -126,16 +128,22 @@ def parse_auth_log(
                         except (ValueError, OverflowError) as exc:
                             message = f"Line {line_number}: {exc}"
         if message:
-            errors.append(message)
-            if len(errors) >= MAX_ERRORS:
-                errors.append(f"Further row errors omitted after {MAX_ERRORS} invalid rows.")
-                break
+            reason = re.sub(r"^(?:Line|Row) \d+:?\s*", "", message)
+            invalid_rows.add(line_number, reason, line)
+            if len(errors) < MAX_ERRORS:
+                errors.append(message)
     events.sort(key=lambda event: event.ts)
-    events.sort(key=lambda event: event.ts)
-    return _result(events, errors, records_seen)
+    return _result(
+        events,
+        errors,
+        len(lines),
+        invalid_report=invalid_rows.report(len(lines), len(events)),
+    )
 
 
-def _result(events: list, errors: list[str], records_seen: int) -> EventImportResult:
+def _result(
+    events: list, errors: list[str], records_seen: int, invalid_report=None
+) -> EventImportResult:
     status = "partial" if events and errors else "ok"
     if errors and not events:
         status = "rejected"
@@ -146,6 +154,10 @@ def _result(events: list, errors: list[str], records_seen: int) -> EventImportRe
             "records_seen": records_seen,
             "events": len(events),
             "invalid_rows": max(0, records_seen - len(events)),
+            "total_lines": records_seen,
+            "parsed": len(events),
+            "skipped": invalid_report.skipped if invalid_report is not None else 0,
         },
+        invalid_report=invalid_report,
         status=status,
     )

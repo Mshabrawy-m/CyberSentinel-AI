@@ -11,6 +11,7 @@ from modules.soc.parsers.common import (
     MAX_LINE_LENGTH,
     MAX_LOG_ROWS,
     EventImportResult,
+    InvalidRowCollector,
     make_event,
 )
 
@@ -51,7 +52,8 @@ def parse_tabular_logs(
     source_id = content_hash(raw)
     events = []
     errors = []
-    for row_number, (record, raw_line) in enumerate(records, start=1):
+    invalid_rows = InvalidRowCollector()
+    for record, raw_line, row_number in records:
         try:
             event = make_event(
                 record,
@@ -63,20 +65,26 @@ def parse_tabular_logs(
                 timezone_name=timezone_name,
             )
         except (ValueError, TypeError) as exc:
-            errors.append(f"Row {row_number}: {exc}")
-            if len(errors) >= MAX_ERRORS:
-                errors.append(f"Further row errors omitted after {MAX_ERRORS} invalid rows.")
-                break
+            reason = str(exc)
+            invalid_rows.add(row_number, reason, raw_line)
+            if len(errors) < MAX_ERRORS:
+                errors.append(f"Row {row_number}: {reason}")
             continue
         events.append(event)
     events.sort(key=lambda event: event.ts)
-    events.sort(key=lambda event: event.ts)
-    return _result(events, errors, len(records), columns=len(columns))
+    total_lines = len(raw.decode("utf-8-sig").splitlines())
+    return _result(
+        events,
+        errors,
+        total_lines,
+        columns=len(columns),
+        invalid_report=invalid_rows.report(total_lines, len(events)),
+    )
 
 
 def _load_records(
     raw: bytes, format: LogFormat
-) -> tuple[list[tuple[dict[str, Any], str]], list[str]]:
+) -> tuple[list[tuple[dict[str, Any], str, int]], list[str]]:
     if len(raw) > MAX_FILE_BYTES:
         raise ValueError(f"Log file exceeds the {MAX_FILE_BYTES}-byte upload cap.")
     try:
@@ -93,7 +101,7 @@ def _load_records(
     return _json_records(text)
 
 
-def _csv_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[str]]:
+def _csv_records(text: str) -> tuple[list[tuple[dict[str, Any], str, int]], list[str]]:
     lines = text.splitlines()
     if not lines:
         raise ValueError("CSV log requires a header row.")
@@ -118,11 +126,11 @@ def _csv_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[str]
             raise ValueError(f"CSV row {line_number} is malformed.") from exc
         if len(row) != len(headers):
             raise ValueError(f"CSV row {line_number} does not match the header column count.")
-        records.append((dict(zip(headers, row, strict=True)), line))
+        records.append((dict(zip(headers, row, strict=True)), line, line_number))
     return records, headers
 
 
-def _ndjson_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[str]]:
+def _ndjson_records(text: str) -> tuple[list[tuple[dict[str, Any], str, int]], list[str]]:
     records = []
     columns = []
     for line_number, line in enumerate(text.splitlines(), start=1):
@@ -138,12 +146,12 @@ def _ndjson_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[s
             ) from exc
         if not isinstance(record, dict):
             raise ValueError(f"NDJSON line {line_number} must contain a JSON object.")
-        records.append((record, line))
+        records.append((record, line, line_number))
         _collect_columns(record, columns)
     return records, columns
 
 
-def _json_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[str]]:
+def _json_records(text: str) -> tuple[list[tuple[dict[str, Any], str, int]], list[str]]:
     try:
         payload = json.loads(text, object_pairs_hook=_unique_object)
     except (json.JSONDecodeError, ValueError, RecursionError) as exc:
@@ -164,12 +172,12 @@ def _json_records(text: str) -> tuple[list[tuple[dict[str, Any], str]], list[str
         raise ValueError("JSON log rows must all be objects.")
     columns: list[str] = []
     records = []
-    for record in rows:
+    for line_number, record in enumerate(rows, start=1):
         _collect_columns(record, columns)
         canonical_record = json.dumps(
             record, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         )
-        records.append((record, canonical_record))
+        records.append((record, canonical_record, line_number))
     return records, columns
 
 
@@ -212,7 +220,13 @@ def _result(
     records_seen: int,
     *,
     columns: int = 0,
+    invalid_report=None,
 ) -> EventImportResult:
+    skipped = (
+        invalid_report.skipped
+        if invalid_report is not None
+        else max(0, records_seen - len(events))
+    )
     status = "partial" if errors and events else "ok"
     if errors and not events:
         status = "rejected"
@@ -222,8 +236,12 @@ def _result(
         counts={
             "records_seen": records_seen,
             "events": len(events),
-            "invalid_rows": max(0, records_seen - len(events)),
+            "invalid_rows": skipped,
+            "total_lines": records_seen,
+            "parsed": len(events),
+            "skipped": skipped,
             "columns": columns,
         },
+        invalid_report=invalid_report,
         status=status,
     )

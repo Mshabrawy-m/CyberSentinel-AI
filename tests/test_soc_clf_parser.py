@@ -1,8 +1,10 @@
 """Combined Log Format parser safety, demo correctness, and throughput tests."""
 
+import csv
 import json
 import time
 import tracemalloc
+from io import StringIO
 from pathlib import Path
 
 import pytest
@@ -76,6 +78,21 @@ def test_demo_access_log_event_count_and_line_labels_match():
         event = result.events[label["line_number"] - 1]
         assert str(event.src_ip) == label["src_ip"]
         assert event.uri == label["uri"].split("?", maxsplit=1)[0]
+
+
+def test_invalid_report_counts_all_rows_caps_examples_and_csv_contains_only_line_and_reason():
+    raw = (b"\x00" + b"x" * 300 + b"\n") * 55
+    report = parse(raw).invalid_report
+    assert report is not None
+    assert (report.total_lines, report.parsed, report.skipped) == (55, 0, 55)
+    assert report.reasons == {"Line contains a null byte": 55}
+    assert len(report.examples) == 50
+    assert all(len(example.example) <= 200 for example in report.examples)
+    csv_rows = list(csv.reader(StringIO(report.csv_content)))
+    assert csv_rows[0] == ["line_number", "reason"]
+    assert len(csv_rows) == 56
+    assert csv_rows[1] == ["1", "Line contains a null byte"]
+    assert len(csv_rows[0]) == 2 and all(len(row) == 2 for row in csv_rows)
 
 
 @pytest.mark.slow

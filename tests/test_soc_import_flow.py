@@ -27,7 +27,11 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
     )
     app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
     app.selectbox(key="soc-format").select("CSV").run(timeout=10)
-    raw = b"time,client,route,verb\n2026-12-14T10:00:00Z,192.0.2.5,/login,GET\n"
+    raw = (
+        b"time,client,route,verb\n"
+        b"2026-12-14T10:00:00Z,192.0.2.5,/login,GET\n"
+        b"bad-time,192.0.2.5,/invalid,GET\n"
+    )
     app.file_uploader(key="soc-upload").upload("events.csv", raw).run(timeout=10)
     mapping = {"ts": "time", "src_ip": "client", "uri": "route", "method": "verb"}
     for field, column in mapping.items():
@@ -35,7 +39,10 @@ def test_soc_csv_mapping_previews_before_confirmed_event_store_write():
     app.run(timeout=10)
     app.button(key="soc-parse").click().run(timeout=10)
     assert not app.exception
-    assert len(app.dataframe[0].value) == 1
+    assert len(app.dataframe) == 2
+    assert len(app.get("download_button")) == 1
+    assert app.dataframe[0].value.iloc[0]["line_number"] == 3
+    assert len(app.dataframe[1].value) == 1
     event_repo = app.session_state["core.repository.core.models.entities.SecurityEvent"]
     assert not event_repo.list()
 

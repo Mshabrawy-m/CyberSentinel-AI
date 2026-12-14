@@ -69,8 +69,13 @@ def test_invalid_rows_are_listed_without_losing_valid_events():
     assert result.status == "partial"
     assert len(result.events) == 1
     assert result.counts["invalid_rows"] == 1
-    assert "Row 2" in result.errors[0]
+    assert "Row 3" in result.errors[0]
     assert "timestamp" in result.errors[0]
+    assert result.invalid_report is not None
+    assert (result.invalid_report.total_lines, result.invalid_report.parsed) == (3, 1)
+    assert result.invalid_report.skipped == 1
+    assert result.invalid_report.examples[0].line_number == 3
+    assert "line_number,reason" in result.invalid_report.csv_content
 
 
 def test_naive_time_uses_project_timezone_and_dst_edges_are_deterministic():

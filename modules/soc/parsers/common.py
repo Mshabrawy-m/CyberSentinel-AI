@@ -22,18 +22,6 @@ MAX_ERRORS = 1000
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-class EventImportResult(BaseModel):
-    """Bounded parse output with skipped-row diagnostics for preview."""
-
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    events: list[SecurityEvent] = Field(default_factory=list)
-    errors: list[str] = Field(default_factory=list)
-    counts: dict[str, int] = Field(default_factory=dict)
-    invalid_report: "InvalidRowReport | None" = None
-    status: str
-
-
 class InvalidRowExample(BaseModel):
     line_number: int
     reason: str
@@ -46,38 +34,60 @@ class InvalidRowReport(BaseModel):
     skipped: int
     reasons: dict[str, int]
     examples: list[InvalidRowExample]
+    csv_content: str
 
 
-def make_invalid_report(
-    total_lines: int,
-    parsed: int,
-    invalid_rows: list[tuple[int, str, str]],
-) -> InvalidRowReport:
-    """Build a bounded, sanitized report for invalid input lines."""
-    safe_rows = [
-        (line, clean_text(reason)[:200], clean_text(raw)[:200])
-        for line, reason, raw in invalid_rows
-    ]
-    return InvalidRowReport(
-        total_lines=total_lines,
-        parsed=parsed,
-        skipped=len(safe_rows),
-        reasons=dict(Counter(reason for _, reason, _ in safe_rows)),
-        examples=[
-            InvalidRowExample(line_number=line, reason=reason, example=example)
-            for line, reason, example in safe_rows[:50]
-        ],
-    )
+class InvalidRowCollector:
+    """Accumulate reason counts, a bounded preview, and a two-column CSV."""
+
+    def __init__(self) -> None:
+        self._reasons: Counter[str] = Counter()
+        self._examples: list[InvalidRowExample] = []
+        self._csv = io.StringIO(newline="")
+        self._writer = csv.writer(self._csv)
+        self._writer.writerow(["line_number", "reason"])
+        self._skipped = 0
+
+    def add(self, line_number: int, reason: str, raw: str) -> None:
+        safe_reason = clean_text(reason)[:200] or "Invalid row"
+        self._reasons[safe_reason] += 1
+        self._skipped += 1
+        self._writer.writerow([line_number, safe_reason])
+        if len(self._examples) < 50:
+            self._examples.append(
+                InvalidRowExample(
+                    line_number=line_number,
+                    reason=safe_reason,
+                    example=clean_text(raw)[:200],
+                )
+            )
+
+    def report(self, total_lines: int, parsed: int) -> InvalidRowReport:
+        return InvalidRowReport(
+            total_lines=total_lines,
+            parsed=parsed,
+            skipped=self._skipped,
+            reasons=dict(self._reasons),
+            examples=list(self._examples),
+            csv_content=self._csv.getvalue(),
+        )
+
+
+class EventImportResult(BaseModel):
+    """Bounded parse output with skipped-row diagnostics for preview."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    events: list[SecurityEvent] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    counts: dict[str, int] = Field(default_factory=dict)
+    invalid_report: InvalidRowReport | None = None
+    status: str
 
 
 def invalid_report_csv(report: InvalidRowReport) -> bytes:
     """Export only invalid source line numbers and their reason."""
-    output = io.StringIO(newline="")
-    writer = csv.writer(output)
-    writer.writerow(["line_number", "reason"])
-    for example in report.examples:
-        writer.writerow([example.line_number, example.reason])
-    return output.getvalue().encode("utf-8")
+    return report.csv_content.encode("utf-8")
 
 
 def clean_text(value: Any) -> str:
