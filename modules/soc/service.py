@@ -5,7 +5,7 @@ from typing import Literal
 from core.ids import stable_id
 from core.models import Asset, LogFieldMapping, LogImportFormat, Project
 from core.repositories.protocol import Repository
-from modules.soc.event_store import EventStore
+from modules.soc.event_store import EventCommitResult, EventImportEstimate, EventStore
 from modules.soc.parsers.auth_log import parse_auth_log
 from modules.soc.parsers.common import EventImportResult
 from modules.soc.parsers.tabular import log_columns, parse_tabular_logs
@@ -103,9 +103,21 @@ class SocLogService:
             timezone_name=timezone_name,
         )
 
-    def commit_import(self, project_id: str, asset_id: str, result: EventImportResult) -> int:
+    def estimate_import(
+        self, project_id: str, asset_id: str, result: EventImportResult
+    ) -> EventImportEstimate:
+        self._validate_binding(project_id, asset_id, result)
+        return self._event_store.estimate(project_id, result.events)
+
+    def commit_import(
+        self, project_id: str, asset_id: str, result: EventImportResult
+    ) -> EventCommitResult:
         if result.status == "rejected":
             raise ValueError("Rejected log parse results cannot be committed.")
+        self._validate_binding(project_id, asset_id, result)
+        return self._event_store.add_many(project_id, result.events)
+
+    def _validate_binding(self, project_id: str, asset_id: str, result: EventImportResult) -> None:
         project = self._projects.get(project_id)
         asset = self._assets.get(asset_id)
         if project is None or asset is None or asset.project_id != project.id:
@@ -114,7 +126,6 @@ class SocLogService:
             event.project_id != project_id or event.asset_id != asset_id for event in result.events
         ):
             raise ValueError("Parsed events are not bound to the selected project and asset.")
-        return self._event_store.add_many(result.events)
 
 
 def _rejected(message: str) -> EventImportResult:

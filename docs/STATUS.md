@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): import mapped CSV and JSON logs | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): enforce event cap and dedup | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P7-6** — Enforce project-wide event caps, deduplication, and memory estimates.
+**P7-7** — Bind events to assets and tag tester-IP assessment activity.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -52,7 +52,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): import mapped CS
 ### Phase 6 — Vulnerability & risk (D12–16)
 - [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [x] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
-- [ ] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [ ] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [ ] P7-6 batching/limits/dedup · [ ] P7-7 asset binding + tester-IP tagging
+- [ ] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [ ] P7-4 UTC normalization + tz flags · [ ] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [ ] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
 ### Phase 8 — Detection (D17–21)
 - [ ] P8-1 rule schema + YAML loader · [ ] P8-2 engine (threshold/window/group_by) · [ ] P8-3 R001–R012 · [ ] P8-4 replay/determinism test · [ ] P8-5 precision/recall on labels
@@ -75,6 +75,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): import mapped CS
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-14 | P7-6 | Added project-wide 100k unique-event cap with atomic rejection, deduplication, duplicate counts, and per-import/project memory estimates; 129 tests pass | feat(soc): enforce event cap and dedup |
 | 2026-12-14 | P7-3 | OpenSSH auth.log parser extracts user, source IP, port and outcomes; requires chosen year, rolls Dec→Jan, flags year/timezone assumptions; demo labels and DST cases covered; 126 tests pass | feat(soc): parse Linux auth.log SSH events |
 | 2026-12-14 | P7-2 | Mapped CSV/JSON/NDJSON imports, project-scoped mapping reuse, UTC normalization, bounded invalid-row previews, and confirmation flow; established repository-backed EventStore; 119 tests pass | feat(soc): import mapped CSV and JSON logs |
 | 2026-12-13 | P6-5 | Priority-sorted vulnerability/exposure review with filters, evidence/CVE details, cross-source links, breakdown, and audited status form; demo-to-review AppTest passes; 108 tests pass | feat(vuln): add findings review page |
@@ -128,6 +129,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): import mapped CS
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 

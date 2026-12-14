@@ -8,7 +8,7 @@ import streamlit as st
 from core.ids import content_hash
 from core.models import Asset, LogFieldMapping, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
-from modules.soc.event_store import EventStore
+from modules.soc.event_store import EventLimitError, EventStore
 from modules.soc.parsers.common import EventImportResult
 from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
@@ -16,6 +16,15 @@ from ui.components import data_table, empty_state, kpi_strip, page_header
 _PENDING_KEY = "soc.pending.import"
 _FIELDS = ("ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome")
 _FORMATS = {"CSV": "csv", "JSON": "json", "NDJSON": "ndjson", "Linux auth.log": "auth_log"}
+
+
+def _format_bytes(value: int) -> str:
+    if value < 1024:
+        return f"{value:,} B"
+    if value < 1024 * 1024:
+        return f"{value / 1024:.1f} KiB"
+    return f"{value / (1024 * 1024):.1f} MiB"
+
 
 page_header(
     "SOC Logs",
@@ -158,6 +167,7 @@ else:
             if isinstance(pending.get("result"), EventImportResult):
                 preview = pending["result"]
         if preview is not None:
+            estimate = service.estimate_import(project_id, asset_id, preview)
             st.subheader("Parse summary")
             kpi_strip(
                 [
@@ -168,6 +178,18 @@ else:
             st.caption(
                 f"Status: {preview.status}. Parsed events remain in preview until confirmation."
             )
+            st.caption(
+                f"Duplicates skipped: {estimate.duplicates_skipped:,}. "
+                f"Per-import memory estimate: {_format_bytes(estimate.import_memory_bytes)}. "
+                f"Projected project total: {estimate.projected_total:,} events; "
+                f"estimated event memory: {_format_bytes(estimate.total_memory_bytes)}."
+            )
+            if estimate.exceeds_project_cap:
+                st.error(
+                    "Project event limit (100,000) would be exceeded: "
+                    f"{estimate.project_events:,} stored + {estimate.new_events:,} new unique "
+                    f"events = {estimate.projected_total:,}. No events will be imported."
+                )
             for error in preview.errors:
                 st.error(error)
             if preview.events:
@@ -210,12 +232,17 @@ else:
                 )
                 if st.button(
                     "Confirm and import events",
-                    disabled=not confirmed,
+                    disabled=not confirmed or estimate.exceeds_project_cap,
                     key="soc-confirm-import",
                 ):
                     try:
-                        count = service.commit_import(project_id, asset_id, preview)
+                        committed = service.commit_import(project_id, asset_id, preview)
                         set_session_value(_PENDING_KEY, None)
-                        st.success(f"Imported {count:,} events.")
+                        st.success(
+                            f"Imported {committed.imported:,} events; "
+                            f"{committed.duplicates_skipped:,} duplicates skipped."
+                        )
+                    except EventLimitError as exc:
+                        st.error(str(exc))
                     except ValueError as exc:
                         st.error(f"Events were not imported: {exc}")
