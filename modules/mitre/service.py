@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import streamlit as st
 import yaml
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
 
-from core.models import Finding
+from core.models import Alert, Finding
 from modules.detection.loader import load_rules
 from modules.detection.schema import DetectionRule
 
@@ -62,6 +65,27 @@ class VulnerabilityClass(StrictMitreModel):
     cwe_ids: list[str] = Field(default_factory=list)
     terms: list[str] = Field(default_factory=list)
     attack_id: str = Field(pattern=r"^T\d{4}(?:\.\d{3})?$")
+
+
+@dataclass(frozen=True)
+class CoverageRow:
+    technique: MitreTechnique
+    status: Literal["covered", "not covered", "not applicable"]
+    rule_ids: tuple[str, ...]
+    finding_ids: tuple[str, ...]
+    alert_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CoverageMatrix:
+    rows: tuple[CoverageRow, ...]
+    covered: int
+    not_covered: int
+    not_applicable: int
+
+    @property
+    def total(self) -> int:
+        return len(self.rows)
 
 
 class MitreMappingService:
@@ -120,6 +144,49 @@ class MitreMappingService:
                     or any(term.casefold() in description for term in mapping.terms)
                 }
             )
+        )
+
+    def coverage_matrix(
+        self, findings: Iterable[Finding], alerts: Iterable[Alert]
+    ) -> CoverageMatrix:
+        """Compare loaded-rule technique mappings with techniques in imported records."""
+        rule_ids_by_technique: dict[str, set[str]] = {}
+        for rule in self.rules:
+            for technique_id in rule.attack:
+                rule_ids_by_technique.setdefault(technique_id, set()).add(rule.id)
+        finding_ids_by_technique: dict[str, set[str]] = {}
+        for finding in findings:
+            for technique_id in self.techniques_for_finding(finding):
+                if technique_id in self.techniques:
+                    finding_ids_by_technique.setdefault(technique_id, set()).add(finding.id)
+        alert_ids_by_technique: dict[str, set[str]] = {}
+        rules_by_id = {rule.id: rule for rule in self.rules}
+        for alert in alerts:
+            rule = rules_by_id.get(alert.rule_id)
+            if rule is None:
+                continue
+            for technique_id in rule.attack:
+                alert_ids_by_technique.setdefault(technique_id, set()).add(alert.id)
+
+        rows = []
+        for technique in self.subset.techniques:
+            rule_ids = tuple(sorted(rule_ids_by_technique.get(technique.id, set())))
+            finding_ids = tuple(sorted(finding_ids_by_technique.get(technique.id, set())))
+            alert_ids = tuple(sorted(alert_ids_by_technique.get(technique.id, set())))
+            relevant = bool(finding_ids or alert_ids)
+            status: Literal["covered", "not covered", "not applicable"]
+            if not relevant:
+                status = "not applicable"
+            elif rule_ids:
+                status = "covered"
+            else:
+                status = "not covered"
+            rows.append(CoverageRow(technique, status, rule_ids, finding_ids, alert_ids))
+        return CoverageMatrix(
+            rows=tuple(rows),
+            covered=sum(row.status == "covered" for row in rows),
+            not_covered=sum(row.status == "not covered" for row in rows),
+            not_applicable=sum(row.status == "not applicable" for row in rows),
         )
 
 

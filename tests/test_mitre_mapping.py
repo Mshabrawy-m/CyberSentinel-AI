@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from modules.detection import DetectionEngine
 from modules.detection.loader import load_rules
 from modules.mitre.service import (
     MitreMappingService,
@@ -12,6 +13,9 @@ from modules.mitre.service import (
     read_attack_subset,
     read_vulnerability_classes,
 )
+from modules.pentest.parsers import parse_zap_json
+from tools.evaluate_detection import _parsed_events
+from tools.gen_demo_data import build_demo_files
 
 
 def test_cached_service_resolves_every_loaded_rule_and_class_reference():
@@ -47,3 +51,25 @@ def test_class_table_id_resolves_and_runtime_load_peak_stays_below_8_mib():
     _current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     assert peak < 8 * 1024 * 1024
+
+
+def test_demo_findings_and_alerts_produce_measured_coverage_counts():
+    service = load_mitre_service()
+    files = build_demo_files()
+    findings = parse_zap_json(files["zap_demo.json"], "zap_demo.json", "AST-demo").findings
+    frame, _metadata, ioc_ips = _parsed_events()
+    alerts = DetectionEngine().run(
+        frame,
+        load_rules("data/rules"),
+        ioc_ips=ioc_ips,
+        timezone_name="UTC",
+    ).alerts
+    matrix = service.coverage_matrix(findings, alerts)
+    assert (matrix.total, matrix.covered, matrix.not_covered, matrix.not_applicable) == (
+        706, 7, 0, 699
+    )
+    sql_technique_id = service.vulnerability_classes[0].attack_id
+    sql_row = next(row for row in matrix.rows if row.technique.id == sql_technique_id)
+    assert sql_row.status == "covered"
+    assert sql_row.finding_ids
+    assert sql_row.alert_ids
