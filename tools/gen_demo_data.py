@@ -18,6 +18,43 @@ BASE_TIME = datetime(2026, 12, 13, 10, 0, tzinfo=UTC)
 RULE_IDS = tuple(f"R{number:03d}" for number in range(1, 13))
 
 
+def format_clf_line(
+    src_ip: str, timestamp: datetime, uri: str, status: int, size: int, ua: str
+) -> str:
+    """Render one Apache Combined Log line shared by demos and diagnostics."""
+    return (
+        f'{src_ip} - - [{timestamp.strftime("%d/%b/%Y:%H:%M:%S +0000")}] '
+        f'"GET {uri} HTTP/1.1" {status} {size} "-" "{ua}"'
+    )
+
+
+def build_synthetic_clf_payload(count: int, seed: int = 281) -> bytes:
+    """Generate bounded benign CLF rows using the regular demo record format."""
+    if not 1 <= count <= 100_000:
+        raise ValueError("CLF generation count must be between 1 and 100,000.")
+    rng = random.Random(seed)
+    paths = ("/", "/health", "/docs/start", "/products", "/login", "/old-page")
+    agents = (
+        "SyntheticBrowser/1.0", "Mozilla/5.0 (X11; Linux x86_64)", "curl/8.4.0",
+        "SyntheticMonitor/2.0",
+    )
+    rows = []
+    for index in range(count):
+        client = f"192.0.2.{index % 250 + 1}"
+        timestamp = BASE_TIME + timedelta(seconds=index)
+        status = 404 if index % 97 == 0 else (500 if index % 997 == 0 else 200)
+        rows.append(
+            format_clf_line(
+                client, timestamp, paths[index % len(paths)], status,
+                rng.choice([180, 240, 320, 512]), agents[index % len(agents)],
+            )
+        )
+    payload = ("\n".join(rows) + "\n").encode("utf-8")
+    if len(payload) > 20 * 1024 * 1024:
+        raise ValueError("Generated CLF payload exceeds the 20 MiB upload limit.")
+    return payload
+
+
 def build_demo_files(seed: int = 281) -> dict[str, bytes]:
     """Return reproducible ≤2 MB data with positive and near-miss cases for every rule."""
     rng = random.Random(seed)
@@ -71,9 +108,9 @@ def build_demo_files(seed: int = 281) -> dict[str, bytes]:
             ]
         )
         apache.append(
-            f'{src_ip} - - [{timestamp.strftime("%d/%b/%Y:%H:%M:%S +0000")}] '
-            f'"GET {uri} HTTP/1.1" {status} {rng.choice([180, 240, 320, 512])} '
-            f'"-" "{agent}"'
+            format_clf_line(
+                src_ip, timestamp, uri, status, rng.choice([180, 240, 320, 512]), agent
+            )
         )
         label_event(
             "apache_combined.log",
