@@ -373,6 +373,8 @@ def _make_alert(
         id=stable_id("ALT", identity),
         rule_id=rule.id,
         rule_version=str(rule.version),
+        asset_id=(str(matched["asset_id"].iloc[0]) if "asset_id" in matched else None),
+        src_ip=(str(matched["src_ip"].iloc[0]) if "src_ip" in matched else None),
         event_ids=event_ids[:200],
         evidence_ids=event_ids[:200],
         severity=severity,

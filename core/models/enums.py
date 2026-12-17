@@ -33,10 +33,10 @@ class FindingStatus(StrEnum):
 
 class AlertStatus(StrEnum):
     NEW = "new"
-    ACKNOWLEDGED = "acknowledged"
-    INVESTIGATING = "investigating"
-    RESOLVED = "resolved"
+    TRIAGED = "triaged"
+    ESCALATED = "escalated"
     FALSE_POSITIVE = "false_positive"
+    CLOSED = "closed"
 
 
 class IncidentStatus(StrEnum):

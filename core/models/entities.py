@@ -167,6 +167,8 @@ class Alert(StrictModel):
     id: NonEmptyString
     rule_id: NonEmptyString
     rule_version: NonEmptyString
+    asset_id: NonEmptyString | None = None
+    src_ip: StrictIP | None = None
     event_ids: list[NonEmptyString] = Field(min_length=1, max_length=200)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     severity: Severity = Field(strict=False)
