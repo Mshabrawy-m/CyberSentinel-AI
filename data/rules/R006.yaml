@@ -1,0 +1,11 @@
+id: R006
+name: Port-scan pattern
+version: 1
+logsource: firewall
+detection:
+  fields: [dest_port]
+  filters: {dest_port: present}
+  threshold: {count: 15, window: 1m, group_by: [src_ip], severity_if_met: medium, distinct_field: dest_port}
+severity: medium
+attack: [T1046]
+false_positives: [authorized port and service discovery]

@@ -1,0 +1,12 @@
+id: R008
+name: Scanner user-agent
+version: 1
+logsource: webserver
+detection:
+  fields: [ua]
+  decode_passes: 0
+  regex_any: ['(?i)(sqlmap|nikto|nmap|zaproxy|dirbuster)']
+  threshold: {count: 1, window: 1m, group_by: [src_ip], severity_if_met: low}
+severity: low
+attack: [T1595.002]
+false_positives: [authorized web application assessment tools]

@@ -1,0 +1,14 @@
+id: R003
+name: Brute force then success
+version: 1
+logsource: auth
+detection:
+  fields: [outcome, user]
+  filters: {action: ssh_authentication}
+  sequence:
+    - {filters: {outcome: [failed_password, failed_invalid_user_password]}, minimum: 5}
+    - {filters: {outcome: [accepted_password, accepted_publickey]}, minimum: 1}
+  threshold: {count: 1, window: 10m, group_by: [src_ip, user], severity_if_met: high}
+severity: high
+attack: [T1110, T1078]
+false_positives: [authorized authentication testing]

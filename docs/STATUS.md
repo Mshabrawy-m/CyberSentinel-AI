@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): report invalid log rows | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(detection): load validated YAML rules | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)**
+**P8-2** — Implement deterministic vectorized threshold engine over EventStore data.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -55,7 +55,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): report invalid l
 - [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
 ### Phase 8 — Detection (D17–21)
-- [ ] P8-1 rule schema + YAML loader · [ ] P8-2 engine (threshold/window/group_by) · [ ] P8-3 R001–R012 · [ ] P8-4 replay/determinism test · [ ] P8-5 precision/recall on labels
+- [x] P8-1 rule schema + YAML loader · [ ] P8-2 engine (threshold/window/group_by) · [ ] P8-3 R001–R012 · [ ] P8-4 replay/determinism test · [ ] P8-5 precision/recall on labels
 ### Phase 9 — Alerts & incidents (D20–23)
 - [ ] P9-1 alert triage/severity · [ ] P9-2 grouping · [ ] P9-3 incident lifecycle + timeline + notes · [ ] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
@@ -75,6 +75,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): report invalid l
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-17 | P8-1 | Added strict Pydantic schema, safe YAML loader, regex safety checks, and twelve YAML rule definitions; schema/loader tests pass | feat(detection): load validated YAML rules |
 | 2026-12-14 | P7-5 | Added per-import total/parsed/skipped counts, full invalid-reason counts, first 50 sanitized examples, and CSV of all invalid line numbers/reasons; 138 tests pass; 50k CLF: 18.393 s, 209.0 MiB peak | feat(soc): report invalid log rows |
 | 2026-12-14 | P7-4 | Sorted tabular and auth.log parser events by normalized UTC timestamp while preserving input order for ties; aware/naive timestamps and DST edges covered; 20 parser tests pass | fix(soc): sort normalized events by UTC |
 | 2026-12-14 | P7-1 | Added bounded Combined Log Format parsing with anchored compiled regex, path/query and request metadata extraction, sorted UTC events, preview and asset-bound confirmation; targeted parser and AppTest pass | feat(soc): parse Combined Log Format |
@@ -133,6 +134,7 @@ Day: 9 | Phase: 7 SOC ingestion | Last green commit: feat(soc): report invalid l
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 

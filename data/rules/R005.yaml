@@ -1,0 +1,14 @@
+id: R005
+name: Error burst after suspicious requests
+version: 1
+logsource: webserver
+detection:
+  fields: [uri, query, status]
+  decode_passes: 2
+  regex_any: ['(?i)(union\s+select|information_schema|sleep\s*\()']
+  sequence:
+    - {filters: {status: '5xx'}, minimum: 5}
+  threshold: {count: 5, window: 2m, group_by: [uri], severity_if_met: medium}
+severity: medium
+attack: [T1190]
+false_positives: [application errors during an authorized security test]

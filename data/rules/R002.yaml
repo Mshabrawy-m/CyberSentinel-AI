@@ -1,0 +1,12 @@
+id: R002
+name: Password spraying
+version: 1
+logsource: auth
+detection:
+  fields: [outcome, user]
+  regex_any: ['(?i)^failed_']
+  filters: {action: ssh_authentication}
+  threshold: {count: 10, window: 10m, group_by: [src_ip], severity_if_met: high, distinct_field: user}
+severity: high
+attack: [T1110.003]
+false_positives: [authorized password auditing across test accounts]

@@ -1,0 +1,12 @@
+id: R010
+name: Cross-site scripting indicators
+version: 1
+logsource: webserver
+detection:
+  fields: [uri, query]
+  decode_passes: 2
+  regex_any: ['(?i)(<script|onerror=|javascript:)']
+  threshold: {count: 1, window: 1m, group_by: [src_ip], severity_if_met: medium}
+severity: medium
+attack: [T1190]
+false_positives: [encoded example payloads in training content]

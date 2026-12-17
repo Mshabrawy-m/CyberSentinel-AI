@@ -1,0 +1,13 @@
+id: R011
+name: Admin access outside allowed hours
+version: 1
+logsource: webserver
+detection:
+  fields: [uri, outcome]
+  decode_passes: 0
+  filters: {outcome: success}
+  use_project_admin_paths: true
+  threshold: {count: 1, window: 1m, group_by: [src_ip], severity_if_met: low}
+severity: low
+attack: [T1078]
+false_positives: [approved administrator work outside business hours]

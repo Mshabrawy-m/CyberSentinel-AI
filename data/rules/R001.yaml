@@ -1,0 +1,15 @@
+id: R001
+name: Failed login burst
+version: 1
+logsource: auth
+detection:
+  fields: [outcome]
+  decode_passes: 0
+  regex_any: ['(?i)^failed_']
+  filters: {action: ssh_authentication}
+  threshold: {count: 5, window: 2m, group_by: [src_ip], severity_if_met: medium}
+  severity_escalations:
+    - {count: 20, window: 5m, group_by: [src_ip], severity_if_met: high}
+severity: medium
+attack: [T1110]
+false_positives: [authorized password auditing]

@@ -1,0 +1,11 @@
+id: R007
+name: Directory enumeration
+version: 1
+logsource: webserver
+detection:
+  fields: [status]
+  filters: {status: '404'}
+  threshold: {count: 30, window: 1m, group_by: [src_ip], severity_if_met: medium}
+severity: medium
+attack: [T1595.003]
+false_positives: [broken links or authorized content discovery]

@@ -1,0 +1,10 @@
+id: R012
+name: Source IP matches uploaded IOC list
+version: 1
+logsource: any
+detection:
+  fields: [src_ip]
+  threshold: {count: 1, window: 1m, group_by: [src_ip], severity_if_met: medium}
+severity: medium
+attack: []
+false_positives: [stale or incorrectly curated IOC list]
