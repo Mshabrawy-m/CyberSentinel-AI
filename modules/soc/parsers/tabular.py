@@ -16,7 +16,10 @@ from modules.soc.parsers.common import (
 )
 
 LogFormat = Literal["csv", "json", "ndjson"]
-_FIELDS = {"ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome"}
+_FIELDS = {
+    "ts", "src_ip", "dest_ip", "dest_port", "user", "method", "uri", "status", "ua",
+    "action", "outcome",
+}
 
 
 def log_columns(raw: bytes, format: LogFormat) -> list[str]:

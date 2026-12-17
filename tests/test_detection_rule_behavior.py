@@ -151,3 +151,22 @@ def test_r006_without_destination_port_reports_not_applicable():
 def test_injection_like_uri_is_only_matched_as_data():
     result = _run("R009", [_row(1, uri="/search?q=../../etc/passwd")])
     assert result.alerts[0].event_ids == ["EVT-00000001"]
+
+
+def test_404_rule_handles_nullable_status_column_with_float_dtype():
+    positive = [_row(index, status=404) for index in range(30)]
+    positive.append(_row(31, status=None))
+    result = _run("R007", positive)
+    assert result.alerts
+    assert result.alerts[0].total_count == 30
+
+
+def test_r004_alert_evidence_includes_full_qualifying_window():
+    events = [
+        _row(index, uri="/search?q=union%20select", query="union%20select")
+        for index in range(1, 4)
+    ]
+    result = _run("R004", events)
+    medium = next(alert for alert in result.alerts if alert.severity.value == "medium")
+    assert medium.total_count == 3
+    assert medium.event_ids == [f"EVT-{index:08x}" for index in range(1, 4)]

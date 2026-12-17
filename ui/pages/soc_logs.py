@@ -14,7 +14,10 @@ from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
 
 _PENDING_KEY = "soc.pending.import"
-_FIELDS = ("ts", "src_ip", "dest_ip", "user", "method", "uri", "status", "ua", "action", "outcome")
+_FIELDS = (
+    "ts", "src_ip", "dest_ip", "dest_port", "user", "method", "uri", "status", "ua",
+    "action", "outcome",
+)
 _FORMATS = {
     "Apache/Nginx Combined Log Format": "clf",
     "CSV": "csv",

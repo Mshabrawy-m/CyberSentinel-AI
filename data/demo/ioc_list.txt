@@ -1,3 +1,2 @@
-# Synthetic indicators for parser and analyst demos only
-198.51.100.27
-203.0.113.44
+# Synthetic IPv4 indicator used by R012
+203.0.113.200

@@ -130,6 +130,11 @@ class DetectionEngine:
                 mask &= values.notna()
             elif field_name == "status" and expected == "5xx":
                 mask &= values.ge(500) & values.lt(600)
+            elif field_name == "status":
+                try:
+                    mask &= values.eq(int(expected))
+                except (TypeError, ValueError):
+                    mask &= values.astype("string").eq(str(expected))
             elif field_name == "outcome" and expected == "success":
                 outcome = values.astype("string").fillna("")
                 status = frame["status"] if "status" in frame else pd.Series(index=frame.index)
@@ -186,7 +191,8 @@ class DetectionEngine:
             key_values = _group_key(key, threshold.group_by)
             for index in hits:
                 start_index = np.searchsorted(times, times[index] - width, side="left")
-                alert_events = ordered.iloc[start_index : index + 1]
+                end_index = np.searchsorted(times, times[index] + width, side="right")
+                alert_events = ordered.iloc[start_index:end_index]
                 alerts.append(
                     _make_alert(
                         rule,
@@ -194,8 +200,8 @@ class DetectionEngine:
                         key_values,
                         threshold.severity_if_met,
                         ordered["ts"].iloc[start_index].to_pydatetime(),
-                        ordered["ts"].iloc[index].to_pydatetime(),
-                        int(counts[index]),
+                        alert_events["ts"].iloc[-1].to_pydatetime(),
+                        len(alert_events),
                     )
                 )
         return alerts

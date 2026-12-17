@@ -318,6 +318,7 @@ class LogFieldMapping(StrictModel):
             "ts",
             "src_ip",
             "dest_ip",
+            "dest_port",
             "user",
             "method",
             "uri",

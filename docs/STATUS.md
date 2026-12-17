@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 8 detection | Last green commit: eval(detection): measure rules on synthetic demo | Deployed URL: human deployment (URL not recorded) | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 8 detection | Last green commit: eval(detection): add scenario-based dataset v2 | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Verify the deployed app and memory budget; this runs in parallel with Phase 8 work.
+**P9-1** — Add audited alert triage and severity overrides.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -55,7 +55,7 @@ Day: 9 | Phase: 8 detection | Last green commit: eval(detection): measure rules 
 - [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
 ### Phase 8 — Detection (D17–21)
-- [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels
+- [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 ### Phase 9 — Alerts & incidents (D20–23)
 - [ ] P9-1 alert triage/severity · [ ] P9-2 grouping · [ ] P9-3 incident lifecycle + timeline + notes · [ ] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
@@ -75,6 +75,7 @@ Day: 9 | Phase: 8 detection | Last green commit: eval(detection): measure rules 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-17 | P8-6 | Added deterministic v2 dataset with 3,200 benign web + 520 auth events and positive/near-miss cases for R001–R012; parser/evaluator and attack-dense 50k checks pass | eval(detection): add scenario-based dataset v2 |
 | 2026-12-17 | P8-5 | Evaluated all rules on 32 labeled synthetic events; documented per-rule metrics and 50k throughput (1.117 s, 3.0 MiB traced peak) | eval(detection): measure rules on synthetic demo |
 | 2026-12-17 | P8-4 | Verified identical alert IDs and evidence under repeat and shuffled replay; exact and beyond-window boundaries pass | test(detection): verify deterministic replay |
 | 2026-12-17 | P8-3 | Implemented R001–R012 YAML rules, project R011 settings, IOC applicability, and Detections workflow; targeted rule and AppTest checks pass | feat(detection): implement rules and UI |
@@ -138,6 +139,7 @@ Day: 9 | Phase: 8 detection | Last green commit: eval(detection): measure rules 
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 

@@ -1,4 +1,4 @@
-"""Measure bundled detection rules against the authored synthetic event labels."""
+"""Measure rule event coverage against labels.json v2 expected_rules."""
 
 from __future__ import annotations
 
@@ -10,168 +10,159 @@ import pandas as pd
 
 from modules.detection import DetectionEngine, parse_ioc_list
 from modules.detection.loader import load_rules
-from modules.soc.parsers import parse_auth_log, parse_clf_logs
+from modules.soc.parsers import parse_auth_log, parse_clf_logs, parse_tabular_logs
 
 ROOT = Path(__file__).parents[1]
 DEMO = ROOT / "data" / "demo"
-EXPECTED_LABELS = {
-    "R001": ("brute_force", "auth.log"),
-    "R002": ("brute_force", "auth.log"),
-    "R003": ("brute_force", "auth.log"),
-    "R004": ("sqli", "apache_combined.log"),
-    "R005": ("sqli", "apache_combined.log"),
-    "R006": ("port_scan", "firewall.csv"),
-    "R007": ("404_enumeration", "apache_combined.log"),
-    "R008": ("scanner", "apache_combined.log"),
-    "R009": ("path_traversal", "apache_combined.log"),
-    "R010": ("xss", "apache_combined.log"),
-    "R011": ("admin_off_hours", "apache_combined.log"),
+FIREWALL_MAPPING = {
+    "ts": "ts",
+    "src_ip": "src",
+    "dest_ip": "dest_ip",
+    "dest_port": "dest_port",
 }
 
 
-def _labeled_events() -> tuple[pd.DataFrame, dict[str, str], list[dict[str, object]]]:
-    labels = json.loads((DEMO / "labels.json").read_text(encoding="utf-8"))["events"]
-    by_source: dict[str, list[dict[str, object]]] = defaultdict(list)
-    for item in labels:
-        by_source[str(item["source"])].append(item)
-    parsed = []
-    raw_sources = {
-        "apache_combined.log": (DEMO / "apache_combined.log").read_bytes(),
-        "auth.log": (DEMO / "auth.log").read_bytes(),
-    }
-    results = {
+def _parsed_events() -> tuple[pd.DataFrame, dict[str, dict[str, object]], set[str]]:
+    labels_payload = json.loads((DEMO / "labels.json").read_text(encoding="utf-8"))
+    labels: list[dict[str, object]] = labels_payload["events"]
+    labels_by_source: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for label in labels:
+        labels_by_source[str(label["source"])].append(label)
+    parsed = {
         "apache_combined.log": parse_clf_logs(
-            raw_sources["apache_combined.log"],
+            (DEMO / "apache_combined.log").read_bytes(),
             "apache_combined.log",
             project_id="PRJ-evaluation",
             asset_id="AST-demo",
             timezone_name="UTC",
-        ),
+        ).events,
         "auth.log": parse_auth_log(
-            raw_sources["auth.log"],
+            (DEMO / "auth.log").read_bytes(),
             "auth.log",
             project_id="PRJ-evaluation",
             asset_id="AST-demo",
             year=2026,
             timezone_name="UTC",
-        ),
+        ).events,
+        "firewall.csv": parse_tabular_logs(
+            (DEMO / "firewall.csv").read_bytes(),
+            "firewall.csv",
+            project_id="PRJ-evaluation",
+            asset_id="AST-demo",
+            format="csv",
+            mapping=FIREWALL_MAPPING,
+            timezone_name="UTC",
+        ).events,
     }
-    event_labels: dict[str, str] = {}
-    for source_name, result in results.items():
-        source_labels = sorted(by_source[source_name], key=lambda item: int(item["line_number"]))
-        if len(result.events) != len(source_labels):
-            raise ValueError(f"{source_name}: parsed event count does not match its labels")
-        for event, label in zip(result.events, source_labels, strict=True):
+    event_metadata: dict[str, dict[str, object]] = {}
+    all_events = []
+    for source, events in parsed.items():
+        source_labels = sorted(
+            labels_by_source[source], key=lambda item: int(item["line_number"])
+        )
+        if len(events) != len(source_labels):
+            raise ValueError(f"{source}: parser count does not match the labels")
+        for event, label in zip(events, source_labels, strict=True):
             if label["label"] == "assessment_activity":
                 event.tags.add("assessment_activity")
-            parsed.append(event)
-            event_labels[event.id] = str(label["label"])
+            event_metadata[event.id] = label
+            all_events.append(event)
+    if len(all_events) != len(labels):
+        raise ValueError("Parsed event count does not match labels.json")
     frame = pd.DataFrame(
         [
-            {
-                **event.model_dump(mode="python"),
-                "assessment_activity": event.assessment_activity,
-            }
-            for event in parsed
+            {**event.model_dump(mode="python"),
+             "assessment_activity": event.assessment_activity}
+            for event in all_events
         ]
     )
     frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
-    if len(frame) != len(labels):
-        raise ValueError("parsed event total does not match labels.json")
-    return frame, event_labels, labels
+    return frame, event_metadata, parse_ioc_list((DEMO / "ioc_list.txt").read_bytes())
 
 
-def evaluate() -> list[dict[str, object]]:
-    frame, labels_by_id, raw_labels = _labeled_events()
-    rules = load_rules(ROOT / "data" / "rules")
-    iocs = parse_ioc_list((DEMO / "ioc_list.txt").read_bytes())
+def evaluate() -> tuple[list[dict[str, object]], dict[str, bool]]:
+    """Return per-rule event metrics and exact-rule near-miss results."""
+    frame, metadata, ioc_ips = _parsed_events()
+    result = DetectionEngine().run(
+        frame,
+        load_rules(ROOT / "data" / "rules"),
+        ioc_ips=ioc_ips,
+        timezone_name="UTC",
+    )
     eligible_ids = {
-        event_id for event_id, label in labels_by_id.items() if label != "assessment_activity"
+        event_id
+        for event_id, label in metadata.items()
+        if label["label"] != "assessment_activity"
     }
-    benign_ids = {event_id for event_id, label in labels_by_id.items() if label == "benign"}
-    rows: list[dict[str, object]] = []
-    # Rule-to-source restrictions make each metric reflect its actual input domain.
-    source_by_id = dict(zip(frame["id"].astype(str), frame["source_id"].astype(str), strict=True))
-    auth_source = next(
-        str(event.source_id)
-        for event in parse_auth_log(
-            (DEMO / "auth.log").read_bytes(), "auth.log", project_id="p", asset_id="a",
-            year=2026, timezone_name="UTC"
-        ).events
-    )
-    web_source = next(
-        str(event.source_id)
-        for event in parse_clf_logs(
-            (DEMO / "apache_combined.log").read_bytes(), "apache_combined.log",
-            project_id="p", asset_id="a", timezone_name="UTC"
-        ).events
-    )
-    for rule in rules:
-        result = DetectionEngine().run(
-            frame,
-            [rule],
-            ioc_ips=iocs,
-            timezone_name="UTC",
-        )
-        predicted = {
-            event_id for alert in result.alerts for event_id in alert.event_ids
-        } & eligible_ids
-        if rule.id == "R012":
+    benign_ids = {
+        event_id for event_id in eligible_ids if metadata[event_id]["label"] == "benign"
+    }
+    predictions: dict[str, set[str]] = defaultdict(set)
+    for alert in result.alerts:
+        predictions[alert.rule_id].update(alert.event_ids)
+
+    rows = []
+    near_miss_results = {}
+    for rule_id in (f"R{number:03d}" for number in range(1, 13)):
+        predicted = predictions[rule_id] & eligible_ids
+        if rule_id == "R012":
             positives = {
                 event_id
                 for event_id in eligible_ids
-                if labels_by_id[event_id] in {"sqli", "brute_force", "404_enumeration"}
-            }
-            domain_ids = eligible_ids
-        elif rule.id in EXPECTED_LABELS:
-            expected_label, source_name = EXPECTED_LABELS[rule.id]
-            source_id = auth_source if source_name == "auth.log" else web_source
-            domain_ids = {
-                event_id for event_id in eligible_ids if source_by_id[event_id] == source_id
-            }
-            positives = {
-                event_id for event_id in domain_ids if labels_by_id[event_id] == expected_label
+                if str(metadata[event_id]["src_ip"]) in ioc_ips
             }
         else:
-            domain_ids = set()
-            positives = set()
-        predicted &= domain_ids
-        if rule.id == "R006" and rule.id in result.not_applicable:
-            rows.append({"rule_id": rule.id, "state": "not applicable", "precision": None,
-                         "recall": None, "f1": None, "benign_fpr": None, "tp": 0, "fp": 0,
-                         "fn": 0, "benign_fp": 0, "benign_n": 0})
-            continue
+            positives = {
+                event_id
+                for event_id in eligible_ids
+                if rule_id in metadata[event_id]["expected_rules"]
+            }
         tp = len(predicted & positives)
         fp = len(predicted - positives)
         fn = len(positives - predicted)
         precision = tp / (tp + fp) if tp + fp else None
         recall = tp / (tp + fn) if tp + fn else None
         f1 = (
-            (2 * precision * recall / (precision + recall))
+            2 * precision * recall / (precision + recall)
             if precision is not None and recall is not None and precision + recall
             else (0.0 if positives else None)
         )
-        benign_domain = benign_ids & domain_ids
-        benign_fp = len(predicted & benign_domain)
-        state = "measured" if positives else "no labeled positive examples"
+        benign_fp = len(predicted & benign_ids)
+        near_ids = {
+            event_id
+            for event_id, label in metadata.items()
+            if label["scenario_id"] == f"{rule_id}-near-miss"
+        }
+        near_fire = bool(predicted & near_ids)
+        near_miss_results[rule_id] = near_fire
+        state = (
+            "not applicable: no destination-port data"
+            if rule_id in result.not_applicable
+            else "no positive examples"
+            if not positives
+            else "measured"
+        )
         rows.append(
             {
-                "rule_id": rule.id,
+                "rule_id": rule_id,
                 "state": state,
-                "precision": precision,
-                "recall": recall,
-                "f1": f1,
-                "benign_fpr": benign_fp / len(benign_domain) if benign_domain else None,
                 "tp": tp,
                 "fp": fp,
                 "fn": fn,
+                "precision": precision,
+                "recall": recall,
+                "f1": f1,
                 "benign_fp": benign_fp,
-                "benign_n": len(benign_domain),
+                "benign_n": len(benign_ids),
+                "benign_fpr": benign_fp / len(benign_ids) if benign_ids else None,
+                "near_miss_fired": near_fire,
             }
         )
-    return rows
+    return rows, near_miss_results
 
 
 if __name__ == "__main__":
-    for row in evaluate():
+    metrics, near_misses = evaluate()
+    for row in metrics:
         print(json.dumps(row, sort_keys=True))
+    print(json.dumps({"near_miss_fired_by_rule": near_misses}, sort_keys=True))

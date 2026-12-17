@@ -6,6 +6,7 @@ from core.models import Asset, Project
 from modules.assets.service import AssetService
 from modules.pentest.service import PentestImportService
 from modules.projects.service import ProjectService
+from modules.soc.service import SocLogService
 from tools.gen_demo_data import build_demo_files
 
 
@@ -14,6 +15,7 @@ class DemoLoadResult:
     project: Project
     asset: Asset
     finding_count: int
+    event_count: int
 
 
 class DemoDatasetService:
@@ -24,10 +26,12 @@ class DemoDatasetService:
         projects: ProjectService,
         assets: AssetService,
         pentest_import: PentestImportService,
+        soc_logs: SocLogService,
     ) -> None:
         self._projects = projects
         self._assets = assets
         self._pentest_import = pentest_import
+        self._soc_logs = soc_logs
 
     def load(self, seed: int = 281) -> DemoLoadResult:
         files = build_demo_files(seed)
@@ -68,4 +72,35 @@ class DemoDatasetService:
                 result=parsed,
             )
             finding_count += imported
-        return DemoLoadResult(project=project, asset=asset, finding_count=finding_count)
+        event_count = 0
+        parsed_logs = (
+            self._soc_logs.parse_clf(
+                files["apache_combined.log"], "apache_combined.log", project_id=project.id,
+                asset_id=asset.id, timezone_name=project.timezone
+            ),
+            self._soc_logs.parse_auth(
+                files["auth.log"], "auth.log", project_id=project.id, asset_id=asset.id,
+                year=2026, timezone_name=project.timezone
+            ),
+        )
+        for parsed in parsed_logs:
+            if parsed.status == "rejected":
+                raise ValueError(f"Generated demo log was rejected: {parsed.errors}")
+            event_count += self._soc_logs.commit_import(project.id, asset.id, parsed).imported
+
+        mapping = {"ts": "ts", "src_ip": "src", "dest_ip": "dest_ip", "dest_port": "dest_port"}
+        self._soc_logs.save_field_mapping(project.id, "csv", mapping)
+        connection_result = self._soc_logs.parse_tabular(
+            files["firewall.csv"], "firewall.csv", project_id=project.id, asset_id=asset.id,
+            format="csv", mapping=mapping, timezone_name=project.timezone
+        )
+        if connection_result.status == "rejected":
+            raise ValueError(
+                f"Generated demo connection log was rejected: {connection_result.errors}"
+            )
+        event_count += self._soc_logs.commit_import(
+            project.id, asset.id, connection_result
+        ).imported
+        return DemoLoadResult(
+            project=project, asset=asset, finding_count=finding_count, event_count=event_count
+        )

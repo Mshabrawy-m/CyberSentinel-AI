@@ -26,14 +26,15 @@ def test_demo_auth_log_outcomes_match_synthetic_ground_truth_labels():
     expected = [item for item in labels["events"] if item["source"] == "auth.log"]
     result = _parse(raw)
     assert result.status == "ok"
-    assert len(result.events) == len(expected) == 6
-    assert [event.outcome for event in result.events[:5]] == ["failed_invalid_user_password"] * 5
-    assert result.events[-1].outcome == "accepted_publickey"
-    assert result.events[-1].user == "analyst"
+    assert len(result.events) == len(expected)
+    assert [event.outcome for event in result.events] == [item["outcome"] for item in expected]
     assert all(event.year_assumed and event.tz_assumed for event in result.events)
     assert all(event.ts.tzinfo == UTC for event in result.events)
     assert all(event.src_port == 2222 or event.src_port >= 2200 for event in result.events)
-    assert [item["label"] for item in expected] == ["brute_force"] * 5 + ["benign"]
+    assert all(item["scenario_id"] in {"benign-auth-baseline", "R001-positive",
+                                        "R001-near-miss", "R002-positive", "R002-near-miss",
+                                        "R003-positive", "R003-near-miss"}
+               for item in expected)
 
 
 def test_auth_log_year_rolls_over_from_december_to_january():

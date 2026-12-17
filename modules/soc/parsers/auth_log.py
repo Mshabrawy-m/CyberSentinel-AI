@@ -110,7 +110,7 @@ def parse_auth_log(
                             )
                             event = make_event(
                                 {"src_ip": event_match.group("ip")},
-                                mapping={},
+                                mapping={"src_ip": "src_ip"},
                                 raw_line=line,
                                 source_id=source_id,
                                 project_id=project_id,

@@ -17,6 +17,7 @@ from core.models import (
     ImportHistory,
     ImportStatus,
     Incident,
+    LogFieldMapping,
     Project,
     SecurityEvent,
 )
@@ -26,6 +27,8 @@ from modules.demo.service import DemoDatasetService
 from modules.import_history.service import ImportHistoryService
 from modules.pentest.service import PentestImportService
 from modules.projects.service import ProjectService
+from modules.soc.event_store import EventStore
+from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, page_header
 
 page_header(
@@ -69,6 +72,12 @@ demo_service = DemoDatasetService(
     service,
     AssetService(project_repo, asset_repo, audit_repo),
     pentest_import_service,
+    SocLogService(
+        projects=project_repo,
+        assets=asset_repo,
+        field_mappings=session_repository(LogFieldMapping),
+        event_store=EventStore(session_repository(SecurityEvent)),
+    ),
 )
 
 with st.form("project-create"):
@@ -97,7 +106,7 @@ if st.button("Load demo dataset", key="projects-load-demo"):
         loaded = demo_service.load()
         st.success(
             f"Loaded clearly labeled synthetic demo data into {loaded.project.name} "
-            f"({loaded.finding_count} scanner findings)."
+            f"({loaded.finding_count} scanner findings, {loaded.event_count:,} log events)."
         )
     except ValueError as exc:
         st.error(f"Demo dataset was not loaded: {exc}")

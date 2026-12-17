@@ -136,6 +136,7 @@ def make_event(
     timestamp_override: datetime | None = None,
     auth_user: str | None = None,
     src_port: int | None = None,
+    dest_port: int | None = None,
     action: str | None = None,
     outcome: str | None = None,
     query: str | None = None,
@@ -158,6 +159,11 @@ def make_event(
 
     src_ip = _optional_ip(values.get("src_ip", ""), "source IP")
     dest_ip = _optional_ip(values.get("dest_ip", ""), "destination IP")
+    parsed_dest_port = (
+        _optional_int(values.get("dest_port", ""), "destination port", low=1, high=65535)
+        if dest_port is None
+        else dest_port
+    )
     status = _optional_int(values.get("status", ""), "status", low=100, high=599)
     method = values.get("method") or None
     uri = values.get("uri") or None
@@ -184,6 +190,7 @@ def make_event(
         response_size=response_size,
         referrer=referrer,
         src_port=src_port,
+        dest_port=parsed_dest_port,
         ua=values.get("ua") or None,
         action=action if action is not None else (values.get("action") or None),
         outcome=outcome if outcome is not None else (values.get("outcome") or None),

@@ -99,6 +99,8 @@ def parse_clf_logs(
                 project_id=project_id,
                 asset_id=asset_id,
                 timezone_name=timezone_name,
+                action="http_request",
+                outcome="success" if int(fields["status"]) < 400 else "failure",
                 query=target.query or None,
                 protocol=fields["proto"] or None,
                 response_size=(int(fields["size"]) if fields["size"] != "-" else None),

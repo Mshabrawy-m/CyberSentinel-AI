@@ -16,23 +16,24 @@ from modules.detection.loader import load_rules
 @pytest.mark.slow
 def test_all_rules_on_fifty_thousand_events_under_thirty_seconds():
     count = 50_000
+    row_ids = np.arange(count)
     frame = pd.DataFrame(
         {
             "id": [f"EVT-{index:08x}" for index in range(count)],
             "ts": pd.date_range(datetime(2026, 12, 17, tzinfo=UTC), periods=count, freq="s"),
             "assessment_activity": np.zeros(count, dtype=bool),
-            "src_ip": np.resize(np.array(["192.0.2.10", "198.51.100.20"]), count),
+            "src_ip": "203.0.113.9",
             "dest_ip": None,
-            "dest_port": None,
+            "dest_port": row_ids % 250 + 1,
             "src_port": None,
-            "user": np.resize(np.array(["analyst", "guest"]), count),
+            "user": np.array([f"user-{index % 20}" for index in range(count)]),
             "method": "GET",
-            "uri": "/health",
-            "query": "",
-            "status": 200,
-            "ua": "SyntheticBrowser/1.0",
-            "action": "http_request",
-            "outcome": "success",
+            "uri": "/admin/search?q=union%20select&file=..%2f..%2fetc%2fpasswd&x=%3cscript%3e",
+            "query": "union%20select&file=..%2f..%2fetc%2fpasswd&x=%3cscript%3e",
+            "status": np.where(row_ids % 2 == 0, 500, 404),
+            "ua": "nikto/1.0",
+            "action": "ssh_authentication",
+            "outcome": np.where(row_ids % 2 == 0, "failed_password", "accepted_password"),
             "tags": None,
         }
     )
@@ -48,5 +49,6 @@ def test_all_rules_on_fifty_thousand_events_under_thirty_seconds():
         f"{elapsed:.3f}s, {peak_bytes / (1024 * 1024):.1f} MiB traced peak, "
         f"{len(result.alerts)} alerts"
     )
-    assert set(result.not_applicable) == {"R006"}
+    assert not result.not_applicable
+    assert result.alerts
     assert elapsed < 30
