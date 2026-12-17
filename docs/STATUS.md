@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): compute evidence-based coverage | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): add ATT&CK technique search and coverage UI | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P10-4** — Add ATT&CK technique search and evidence-linked detail UI.
+**GATE B (human steps)** — Cloud memory check and remaining human verification; continue in parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -72,7 +72,7 @@ Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): compute evidence-bas
 ### Phase 9 — Alerts & incidents (D20–23)
 - [x] P9-1 alert triage/severity · [x] P9-2 grouping · [x] P9-3 incident lifecycle + timeline + notes · [x] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
-- [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [ ] P10-4 technique search
+- [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [x] P10-4 technique search and evidence-linked detail UI (search by ID/name/tactic; 194 tests pass)
 - [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
 ### Phase 11 — Red-to-Blue (D24–28)
 - [ ] P11-1 `config/correlation.yaml` · [ ] P11-2 engine (Addendum §9) · [ ] P11-3 12-scenario fixture matrix · [ ] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
@@ -88,6 +88,7 @@ Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): compute evidence-bas
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-18 | P10-4 | Added tactic-grouped coverage table, searchable technique detail, and links to imported findings/alerts by evidence ID; ruff clean and 194 tests pass | feat(mitre): add ATT&CK technique search and coverage UI |
 | 2026-12-18 | P10-3 | Added rule/import evidence coverage service; demo data measures 7 covered, 0 not covered, 699 not applicable of 706 | feat(mitre): compute evidence-based coverage |
 | 2026-12-18 | P10-2 | Added cached strict schema/service; all rule and reviewed class references resolve; typed subset load peaks below 8 MiB | feat(mitre): validate cached ATT&CK mappings |
 | 2026-12-18 | P10-1 | Downloaded official Enterprise ATT&CK 20.1 STIX and generated compact 706-technique/15-tactic subset (317,744 bytes) | feat(mitre): build compact ATT&CK subset |

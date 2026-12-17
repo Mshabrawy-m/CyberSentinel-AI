@@ -73,3 +73,45 @@ def test_demo_findings_and_alerts_produce_measured_coverage_counts():
     assert sql_row.status == "covered"
     assert sql_row.finding_ids
     assert sql_row.alert_ids
+
+
+def test_technique_search_matches_id_name_and_tactic_substrings():
+    service = load_mitre_service()
+    technique = service.subset.techniques[0]
+    tactic = service.tactics[technique.tactics[0]]
+
+    assert technique in service.search(technique.id.lower())
+    assert technique in service.search(technique.name[:5].lower())
+    assert technique in service.search(tactic.name[:5].lower())
+    assert service.search("no matching technique or tactic") == ()
+
+
+def test_mitre_page_search_and_detail_render_with_demo_evidence():
+    from streamlit.testing.v1 import AppTest
+
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.switch_page("ui/pages/projects.py").run(timeout=10)
+    next(button for button in app.button if button.label == "Load demo dataset").click().run(
+        timeout=10
+    )
+    app.switch_page("ui/pages/detections.py").run(timeout=10)
+    next(button for button in app.button if button.label == "Run detection").click().run(
+        timeout=10
+    )
+    app.switch_page("ui/pages/mitre.py").run(timeout=10)
+    assert not app.exception, [exception.message for exception in app.exception]
+    assert any(
+        item.value == "Coverage reflects imported rules and sources only."
+        for item in app.caption
+    )
+
+    service = load_mitre_service()
+    target_id = service.vulnerability_classes[0].attack_id
+    app.text_input(key="mitre-search").set_value(target_id).run(timeout=10)
+    assert not app.exception, [exception.message for exception in app.exception]
+    assert any(
+        option.startswith(f"{target_id} ·")
+        for option in app.selectbox(key="mitre-technique-detail").options
+    )
+    assert any(item.value.startswith("Finding ") for item in app.caption)
+    assert any(item.value.startswith("Alert ") for item in app.caption)

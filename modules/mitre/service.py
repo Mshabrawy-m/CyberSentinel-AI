@@ -146,6 +146,24 @@ class MitreMappingService:
             )
         )
 
+    def search(self, query: str = "") -> tuple[MitreTechnique, ...]:
+        """Search a technique's ATT&CK ID, name, tactic ID, or tactic name."""
+        needle = query.strip().casefold()
+        found = []
+        for technique in self.subset.techniques:
+            tactic_values = [
+                value
+                for tactic_id in technique.tactics
+                for value in (
+                    tactic_id,
+                    self.tactics[tactic_id].name,
+                )
+            ]
+            searchable = " ".join((technique.id, technique.name, *tactic_values)).casefold()
+            if not needle or needle in searchable:
+                found.append(technique)
+        return tuple(sorted(found, key=lambda item: (item.name.casefold(), item.id)))
+
     def coverage_matrix(
         self, findings: Iterable[Finding], alerts: Iterable[Alert]
     ) -> CoverageMatrix:
