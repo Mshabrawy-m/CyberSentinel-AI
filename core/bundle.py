@@ -271,7 +271,7 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _normalize_json_values(payload: dict[str, Any]) -> dict[str, Any]:
     """Convert JSON strings to the domain's explicit strict Python boundary types."""
     normalized = deepcopy(payload)
-    datetime_fields = {"created_at", "timestamp", "ts", "original_ts"}
+    datetime_fields = {"created_at", "timestamp", "ts", "original_ts", "window_start", "window_end"}
     ip_fields = {"ips", "tester_ips"}
 
     def visit(value: Any) -> Any:

@@ -17,6 +17,17 @@ class InMemoryRepository[ModelT: BaseModel]:
     def list(self) -> list[ModelT]:
         return [record.model_copy(deep=True) for record in self._records.values()]
 
+    def columnar(self, columns: tuple[str, ...]) -> dict[str, tuple[object, ...]]:
+        """Read selected fields without cloning or serializing stored models."""
+        computed = {"assessment_activity"}
+        unknown = set(columns) - (set(self._model_type.model_fields) | computed)
+        if unknown:
+            raise ValueError(f"unknown repository columns: {', '.join(sorted(unknown))}")
+        return {
+            name: tuple(getattr(record, name) for record in self._records.values())
+            for name in columns
+        }
+
     def save(self, record: ModelT) -> None:
         if not isinstance(record, self._model_type):
             raise TypeError(f"expected {self._model_type.__name__}, got {type(record).__name__}")

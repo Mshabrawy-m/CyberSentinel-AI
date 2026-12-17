@@ -5,6 +5,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+import pandas as pd
+
 from core.models import SecurityEvent
 from core.repositories.protocol import Repository
 
@@ -45,6 +47,38 @@ class EventStore:
 
     def count_for_project(self, project_id: str) -> int:
         return sum(event.project_id == project_id for event in self._events.list())
+
+    def dataframe_for_project(self, project_id: str) -> pd.DataFrame:
+        """Build selected event columns without cloning complete Pydantic records."""
+        columns = [
+            "id",
+            "project_id",
+            "asset_id",
+            "ts",
+            "src_ip",
+            "dest_ip",
+            "user",
+            "method",
+            "uri",
+            "query",
+            "protocol",
+            "status",
+            "dest_port",
+            "src_port",
+            "ua",
+            "action",
+            "outcome",
+            "assessment_activity",
+        ]
+        columnar = getattr(self._events, "columnar", None)
+        if columnar is None:
+            raise TypeError("EventStore detection requires a columnar-capable repository")
+        frame = pd.DataFrame(columnar(columns), columns=columns)
+        project_mask = frame["project_id"].eq(project_id)
+        frame = frame.loc[project_mask, columns]
+        frame["src_ip"] = frame["src_ip"].astype("string")
+        frame["dest_ip"] = frame["dest_ip"].astype("string")
+        return frame
 
     def retag_asset(self, project_id: str, asset_id: str, tester_ips: set[str]) -> int:
         """Refresh assessment-activity tags after an asset's tester IPs change."""

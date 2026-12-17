@@ -49,6 +49,9 @@ class Project(StrictModel):
     description: str = ""
     timezone: NonEmptyString = "UTC"
     analysis_window_days: int = Field(default=7, ge=1, le=365)
+    admin_path_prefixes: list[NonEmptyString] = Field(default_factory=lambda: ["/admin"])
+    allowed_hours_start: int = Field(default=8, ge=0, le=23)
+    allowed_hours_end: int = Field(default=18, ge=0, le=23)
     created_at: datetime = Field(default_factory=utc_now)
 
     @field_validator("timezone")
@@ -133,6 +136,7 @@ class SecurityEvent(StrictModel):
     response_size: int | None = Field(default=None, ge=0)
     referrer: str | None = None
     src_port: int | None = Field(default=None, ge=1, le=65535)
+    dest_port: int | None = Field(default=None, ge=1, le=65535)
     ua: str | None = None
     action: str | None = None
     outcome: str | None = None
@@ -153,15 +157,35 @@ class SecurityEvent(StrictModel):
                 raise ValueError("naive original_ts requires tz_assumed=True")
         return self
 
+    @property
+    def assessment_activity(self) -> bool:
+        """Expose the ingest tag as a scalar for columnar rule execution."""
+        return "assessment_activity" in self.tags
+
 
 class Alert(StrictModel):
     id: NonEmptyString
     rule_id: NonEmptyString
     rule_version: NonEmptyString
-    event_ids: list[NonEmptyString] = Field(min_length=1)
+    event_ids: list[NonEmptyString] = Field(min_length=1, max_length=200)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     severity: Severity = Field(strict=False)
+    total_count: int = Field(default=1, ge=1)
+    window_start: datetime = Field(default_factory=utc_now)
+    window_end: datetime = Field(default_factory=utc_now)
+    group_key: dict[str, str] = Field(default_factory=dict)
     status: AlertStatus = Field(default=AlertStatus.NEW, strict=False)
+
+    @field_validator("window_start", "window_end")
+    @classmethod
+    def alert_window_times_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+    @model_validator(mode="after")
+    def window_must_be_ordered(self) -> "Alert":
+        if self.window_end < self.window_start:
+            raise ValueError("alert window_end must be at or after window_start")
+        return self
 
 
 class Incident(StrictModel):
