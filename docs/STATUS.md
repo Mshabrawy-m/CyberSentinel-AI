@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): build compact ATT&CK subset | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): validate cached ATT&CK mappings | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P10-2** — Add cached MITRE loading and validate rule technique references.
+**P10-3** — Implement evidence-driven technique coverage matrix.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -72,7 +72,7 @@ Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): build compact ATT&CK
 ### Phase 9 — Alerts & incidents (D20–23)
 - [x] P9-1 alert triage/severity · [x] P9-2 grouping · [x] P9-3 incident lifecycle + timeline + notes · [x] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
-- [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [ ] P10-2 mapping service · [ ] P10-3 coverage matrix · [ ] P10-4 technique search
+- [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [ ] P10-3 coverage matrix · [ ] P10-4 technique search
 - [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
 ### Phase 11 — Red-to-Blue (D24–28)
 - [ ] P11-1 `config/correlation.yaml` · [ ] P11-2 engine (Addendum §9) · [ ] P11-3 12-scenario fixture matrix · [ ] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
@@ -88,6 +88,7 @@ Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): build compact ATT&CK
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-18 | P10-2 | Added cached strict schema/service; all rule and reviewed class references resolve; typed subset load peaks below 8 MiB | feat(mitre): validate cached ATT&CK mappings |
 | 2026-12-18 | P10-1 | Downloaded official Enterprise ATT&CK 20.1 STIX and generated compact 706-technique/15-tactic subset (317,744 bytes) | feat(mitre): build compact ATT&CK subset |
 | 2026-12-18 | Real pentest sample | Validated sanitized Nmap export: 1 host, 4 filtered ports/services, 0 findings and no parser errors; ZAP sample absent | fix(pentest): validate against real exports |
 | 2026-12-18 | Gate B automation | Pushed main and candidate tag after CI run 50168034342 passed; app returned HTTP 303; ZAP export and Cloud memory remain pending | docs: record gate B automation results |
