@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pandas as pd
+
 from core.models import SecurityEvent
 from core.repositories.in_memory import InMemoryRepository
 from modules.detection.engine import DetectionEngine, parse_ioc_list
@@ -69,3 +71,57 @@ def test_ioc_list_validates_utf8_and_addresses():
         "192.0.2.1",
         "2001:db8::1",
     }
+
+
+def test_replay_and_shuffled_input_produce_identical_alerts():
+    base = datetime(2026, 12, 17, tzinfo=UTC)
+    rows = []
+    for index in range(30):
+        rows.append(
+            {
+                "id": f"EVT-{index + 100:08x}",
+                "project_id": "PRJ-detection",
+                "asset_id": "AST-detection",
+                "ts": base + timedelta(seconds=index * 2),
+                "src_ip": "192.0.2.30",
+                "user": f"user-{index % 10}",
+                "action": "ssh_authentication",
+                "outcome": "failed_password",
+                "uri": "/search?q=union%20select",
+                "query": "union%20select",
+                "status": 500,
+                "ua": "nikto/2.5",
+                "assessment_activity": index == 29,
+                "tags": ["assessment_activity"] if index == 29 else [],
+            }
+        )
+    frame = pd.DataFrame(rows)
+    frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
+    rules = load_rules(RULES)
+
+    def signature(input_frame):
+        result = DetectionEngine().run(
+            input_frame,
+            rules,
+            ioc_ips={"192.0.2.30"},
+        )
+        return (
+            result.suppressed_count,
+            [
+                (alert.id, alert.rule_id, alert.event_ids, alert.total_count, alert.window_start)
+                for alert in result.alerts
+            ],
+        )
+
+    expected = signature(frame)
+    assert signature(frame.copy()) == expected
+    assert signature(frame.sample(frac=1, random_state=41)) == expected
+
+
+def test_threshold_event_one_second_beyond_window_does_not_complete_burst():
+    events = [
+        _event(index, seconds=seconds)
+        for index, seconds in enumerate([0, 30, 60, 90, 121], start=1)
+    ]
+    result = _run(events)
+    assert not [alert for alert in result.alerts if alert.rule_id == "R001"]
