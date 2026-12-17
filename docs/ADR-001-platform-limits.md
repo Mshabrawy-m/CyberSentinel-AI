@@ -56,3 +56,10 @@ The [Structured Outputs guide](https://console.groq.com/docs/structured-outputs)
 - **Addendum §1 — privacy:** replace “Public by default” with the documented rule: app privacy inherits GitHub repository visibility; a private app supports email-invited viewers, with one private app per account. No change is required to the intentional 20 MB upload cap; it is configurable app policy, not a verified Cloud hard limit.
 - **No other Addendum amendment identified from the verified items.** Streamlit’s released Python support includes the selected 3.12; structured LLM calls remain optional; ZAP formats align; Loghub terms add attribution and research-use constraints for those fixtures.
 - 2026-12-13: Streamlit==1.68.0 bundles official developing-with-streamlit agent skills under site-packages/streamlit/.agents/skills/developing-with-streamlit (confirmed by package folder and discover.py); references available for UI work.
+
+## Gate B automation observations (2026-12-18)
+
+- GitHub push was attempted for `main` and tags, but the environment could not resolve `github.com`; the deployed app probe returned no HTTP status line. `gh run list --limit 3` could not reach `api.github.com`, so CI is unverified. No `gate-b-candidate` tag was created.
+- One authorized Nmap invocation was attempted. DNS resolution for `scanme.nmap.org` failed and zero hosts were scanned; its empty/error report was discarded and does not count as a real sample. Docker is unavailable, so the passive ZAP baseline was skipped. Real Nmap/ZAP parser validation remains open.
+- Settings now includes isolated 50,000-row diagnostics, using the production CLF parser and detection engine with a temporary in-memory store. Local unit/AppTest checks pass, but no Cloud memory values are available from this environment.
+- **Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into this ADR.** Record parse/detection seconds, RSS before/after/peak, and RSS after cleanup here once collected.

@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 9 alerts & incidents | Last green commit: fix(incidents): support selected-alert creation | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(diagnostics): add isolated runtime load test | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Verify the deployed app and memory budget; P10-1 can proceed in parallel.
+**GATE B (remaining Cloud check)** — Open Settings > Diagnostics on the deployed app, run the load test, and record the measurements in ADR-001-platform-limits.md. P10-1 can proceed in parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -54,6 +54,17 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: fix(incidents): suppor
 ### Phase 7 — SOC ingestion (D14–18)
 - [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
+- Gate B automation evidence:
+  - [x] `git status -sb` and `git log origin/main..HEAD --oneline` checked; local branch was 42 commits ahead of `origin/main` before this task.
+  - [x] `git push origin main` attempted; blocked by DNS: `Could not resolve host: github.com`.
+  - [x] `git push --tags` attempted; blocked by the same DNS error.
+  - [x] `gh run list --limit 3` attempted; GitHub API unavailable (`error connecting to api.github.com`). CI remains unverified.
+  - [x] `curl -sI https://threadwatch.streamlit.app` attempted; no HTTP status line was received in this environment.
+  - [x] Nmap found and one authorized scan attempted; DNS resolution of `scanme.nmap.org` failed, zero hosts scanned, and no invalid/empty scan report was retained.
+  - [x] Docker availability checked; Docker is unavailable, so the passive ZAP baseline was skipped.
+  - [ ] Real Nmap/ZAP exports parsed and validated. Keep the known issue below open.
+  - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
+  - Gate B is not tagged; create `gate-b-candidate` only after push and green CI are confirmed.
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 - [x] P8-7 Independent labeled detection holdout and per-rule evaluation (147 events; 2 R004 misses; no false positives)
@@ -76,6 +87,7 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: fix(incidents): suppor
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-18 | Gate B automation | Added isolated Settings diagnostics; local ruff clean and 186 tests pass; GitHub/DNS and real sample checks unavailable; Cloud memory remains pending | feat(diagnostics): add isolated runtime load test |
 | 2026-12-17 | P9-3 follow-up | Incidents can be created from selected alert IDs as well as a group; ruff clean and 182 tests pass | fix(incidents): support selected-alert creation |
 | 2026-12-17 | P9-4 | Added read-only filtered audit history and formula-safe CSV; SOC imports/mapping saves now write audit entries; full suite 182 passed | feat(audit): add read-only audit history |
 | 2026-12-17 | P9-3 | Added group-based incident creation, explicit audited lifecycle, deterministic UTC event/alert/note timeline, asset-related findings, and demo flow; full suite 179 passed | feat(incidents): add audited incident workflow |
