@@ -46,7 +46,7 @@ class DetectionEngine:
             raise ValueError("EventStore timestamps must be timezone-aware UTC values.")
 
         suppressed_mask = events["assessment_activity"].fillna(False).astype(bool)
-        eligible = events.loc[~suppressed_mask]
+        eligible = events
         result = DetectionResult(suppressed_count=int(suppressed_mask.sum()))
         prefixes = admin_path_prefixes or ["/admin"]
         regex_cache: dict[tuple[str, int], pd.Series] = {}
@@ -120,7 +120,7 @@ class DetectionEngine:
         cache: dict[tuple[str, int], pd.Series],
         ioc_ips: set[str],
     ) -> pd.DataFrame:
-        mask = pd.Series(True, index=frame.index, dtype=bool)
+        mask = ~frame["assessment_activity"].fillna(False).astype(bool)
         for field_name, expected in filters.items():
             if field_name not in frame.columns:
                 mask &= False

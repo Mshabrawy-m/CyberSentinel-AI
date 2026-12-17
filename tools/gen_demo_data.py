@@ -119,7 +119,7 @@ def build_demo_files(seed: int = 281) -> dict[str, bytes]:
         "auth.log": ("\n".join(auth) + "\n").encode("utf-8"),
         "ioc_list.txt": (
             "# Synthetic indicators for parser and analyst demos only\n"
-            f"{ATTACKER_IP}\n{SECOND_ATTACKER_IP}\nexample.invalid\n"
+            f"{ATTACKER_IP}\n{SECOND_ATTACKER_IP}\n"
         ).encode("utf-8"),
         "nmap_demo.xml": nmap,
         "zap_demo.json": (json.dumps(zap, sort_keys=True, separators=(",", ":")) + "\n").encode(
