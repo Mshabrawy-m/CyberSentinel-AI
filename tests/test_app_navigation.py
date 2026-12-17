@@ -89,13 +89,19 @@ PAGES = [
         "Review settings used by this local workspace.",
         "No project settings are available. Create a project before setting its scope.",
     ),
+    (
+        "ui/pages/audit_log.py",
+        "Audit Log",
+        "Review who changed project records and when those actions occurred.",
+        "No audit entries exist. Create a project or import evidence to start the record.",
+    ),
 ]
 DATA_BANNER = "Data is not saved on the server. Export your project bundle."
 SAFETY_BANNER = "Use synthetic or sanitized data only."
 
 
 def test_every_navigation_page_renders_without_exceptions():
-    assert len(PAGES) == 14
+    assert len(PAGES) == 15
     app = AppTest.from_file("../app.py").run(timeout=10)
     assert not app.exception
 

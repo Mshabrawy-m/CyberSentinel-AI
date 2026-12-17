@@ -3,7 +3,8 @@
 from typing import Literal
 
 from core.ids import stable_id
-from core.models import Asset, LogFieldMapping, LogImportFormat, Project
+from core.models import Asset, AuditLog, LogFieldMapping, LogImportFormat, Project
+from core.models.common import utc_now
 from core.repositories.protocol import Repository
 from modules.soc.event_store import EventCommitResult, EventImportEstimate, EventStore
 from modules.soc.parsers.auth_log import parse_auth_log
@@ -24,11 +25,13 @@ class SocLogService:
         assets: Repository[Asset],
         field_mappings: Repository[LogFieldMapping],
         event_store: EventStore,
+        audit_logs: Repository[AuditLog] | None = None,
     ) -> None:
         self._projects = projects
         self._assets = assets
         self._field_mappings = field_mappings
         self._event_store = event_store
+        self._audit_logs = audit_logs
 
     def columns(self, raw: bytes, format: TabularFormat) -> list[str]:
         return log_columns(raw, format)
@@ -50,6 +53,13 @@ class SocLogService:
             fields=fields,
         )
         self._field_mappings.save(mapping)
+        if self._audit_logs is not None:
+            self._record_audit(
+                "soc_log_mapping_saved",
+                project_id,
+                "local-user",
+                {"format": format, "fields": ",".join(sorted(fields))},
+            )
         return mapping
 
     def parse_tabular(
@@ -150,7 +160,40 @@ class SocLogService:
             else:
                 tags.discard("assessment_activity")
             tagged_events.append(event.model_copy(update={"tags": tags}))
-        return self._event_store.add_many(project_id, tagged_events)
+        committed = self._event_store.add_many(project_id, tagged_events)
+        if self._audit_logs is not None:
+            source_id = result.events[0].source_id if result.events else "unknown"
+            self._record_audit(
+                "import_soc_logs",
+                project_id,
+                "local-user",
+                {
+                    "asset_id": asset_id,
+                    "source_id": source_id,
+                    "imported": str(committed.imported),
+                    "duplicates_skipped": str(committed.duplicates_skipped),
+                    "records_seen": str(result.counts.get("records_seen", 0)),
+                },
+            )
+        return committed
+
+    def _record_audit(
+        self, action: str, project_id: str, actor: str, details: dict[str, str]
+    ) -> None:
+        if self._audit_logs is None:
+            return
+        timestamp = utc_now()
+        self._audit_logs.save(
+            AuditLog(
+                id=stable_id("AUD", {"action": action, "entity": project_id,
+                                      "timestamp": timestamp.isoformat(), "details": details}),
+                action=action,
+                actor=actor,
+                timestamp=timestamp,
+                entity_id=project_id,
+                details=details,
+            )
+        )
 
     def _validate_binding(self, project_id: str, asset_id: str, result: EventImportResult) -> None:
         project = self._projects.get(project_id)

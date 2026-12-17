@@ -111,6 +111,12 @@ pages = {
             icon=":material/settings:",
             help="Review settings used by this local workspace.",
         ),
+        st.Page(
+            "ui/pages/audit_log.py",
+            title="Audit Log",
+            icon=":material/history:",
+            help="Review read-only, timestamped project actions.",
+        ),
     ],
 }
 

@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from core.ids import content_hash
-from core.models import Asset, LogFieldMapping, Project, SecurityEvent
+from core.models import Asset, AuditLog, LogFieldMapping, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
 from modules.soc.event_store import EventLimitError, EventStore
 from modules.soc.parsers.common import EventImportResult, invalid_report_csv
@@ -52,6 +52,7 @@ service = SocLogService(
     assets=asset_repo,
     field_mappings=session_repository(LogFieldMapping),
     event_store=event_store,
+    audit_logs=session_repository(AuditLog),
 )
 projects = project_repo.list()
 

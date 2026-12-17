@@ -77,6 +77,7 @@ demo_service = DemoDatasetService(
         assets=asset_repo,
         field_mappings=session_repository(LogFieldMapping),
         event_store=EventStore(session_repository(SecurityEvent)),
+        audit_logs=audit_repo,
     ),
 )
 
