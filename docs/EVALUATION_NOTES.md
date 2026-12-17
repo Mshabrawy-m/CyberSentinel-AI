@@ -38,7 +38,7 @@ the alert's evidence window. The engine now attaches all matching events in the 
 window. The v2 SQLi positive scenarios test this evidence coverage; no rule thresholds or
 patterns were changed for the dataset.
 
-Attack-dense throughput check: all 12 rules on **50,000 events** completed in **3.321 s**
+Attack-dense throughput check: all 12 rules on **50,000 events** completed in **3.390 s**
 with **7.8 MiB traced Python peak allocation** (13 alerts). The dataset is seeded,
 synthetic, and authored by us. It is designed to exercise known rule boundaries, not to
 represent real production distributions. Perfect scores on these constructed scenarios are

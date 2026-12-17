@@ -47,8 +47,8 @@ PAGES = [
     (
         "ui/pages/alerts.py",
         "Alerts",
-        "Triage evidence-linked alerts produced by detections.",
-        "No alerts are available. Import security logs and run the deterministic detection rules.",
+        "Triage deterministic rule alerts and group related activity by source and asset.",
+        "No alerts are available. Import logs and run the deterministic detection rules.",
     ),
     (
         "ui/pages/incidents.py",

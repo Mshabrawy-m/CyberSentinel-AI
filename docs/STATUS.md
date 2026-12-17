@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 8 detection | Last green commit: feat(alerts): add audited triage lifecycle | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 8 detection | Last green commit: feat(alerts): group and triage alerts | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P9-2** — Group alerts deterministically and complete the Alerts page.
+**GATE B (human steps)** — Verify the deployed app and memory budget; this remains parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -57,7 +57,7 @@ Day: 9 | Phase: 8 detection | Last green commit: feat(alerts): add audited triag
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 ### Phase 9 — Alerts & incidents (D20–23)
-- [x] P9-1 alert triage/severity · [ ] P9-2 grouping · [ ] P9-3 incident lifecycle + timeline + notes · [ ] P9-4 audit log
+- [x] P9-1 alert triage/severity · [x] P9-2 grouping · [ ] P9-3 incident lifecycle + timeline + notes · [ ] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
 - [ ] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` · [ ] P10-2 mapping service · [ ] P10-3 coverage matrix · [ ] P10-4 technique search
 - [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
@@ -75,6 +75,7 @@ Day: 9 | Phase: 8 detection | Last green commit: feat(alerts): add audited triag
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-17 | P9-2 | Added stable 30-minute source/asset groups, filters and evidence detail, plus demo-to-detection-to-triage audit flow; 174 tests pass | feat(alerts): group and triage alerts |
 | 2026-12-17 | P9-1 | Added explicit alert status transitions, reason-gated analyst severity overrides, and audit entries; lifecycle tests pass | feat(alerts): add audited triage lifecycle |
 | 2026-12-17 | P8-6 | Added deterministic v2 dataset with 3,200 benign web + 520 auth events and positive/near-miss cases for R001–R012; parser/evaluator and attack-dense 50k checks pass | eval(detection): add scenario-based dataset v2 |
 | 2026-12-17 | P8-5 | Evaluated all rules on 32 labeled synthetic events; documented per-rule metrics and 50k throughput (1.117 s, 3.0 MiB traced peak) | eval(detection): measure rules on synthetic demo |
@@ -140,6 +141,7 @@ Day: 9 | Phase: 8 detection | Last green commit: feat(alerts): add audited triag
 - Remaining steps: 
 - Files touched: 
 - Gotchas / failing tests: 
+
 
 
 

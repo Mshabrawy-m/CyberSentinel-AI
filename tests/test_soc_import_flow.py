@@ -78,7 +78,8 @@ def test_soc_auth_log_asks_for_year_and_previews_parsed_ssh_events():
     assert app.number_input(key="soc-auth-year").value == 2026
     app.button(key="soc-parse").click().run(timeout=10)
     assert not app.exception
-    assert len(app.dataframe[0].value) == 6
+    assert len(app.dataframe[0].value) == 100  # Preview intentionally caps rendered rows.
+    assert any(metric.label == "Events" and metric.value == "559" for metric in app.metric)
     assert not app.session_state["core.repository.core.models.entities.SecurityEvent"].list()
 
 
