@@ -44,7 +44,7 @@ class IncidentStatus(StrEnum):
     INVESTIGATING = "investigating"
     CONTAINED = "contained"
     RESOLVED = "resolved"
-    CLOSED = "closed"
+    FALSE_POSITIVE = "false_positive"
 
 
 class CorrelationState(StrEnum):

@@ -190,6 +190,18 @@ class Alert(StrictModel):
         return self
 
 
+class IncidentNote(StrictModel):
+    id: NonEmptyString
+    actor: NonEmptyString
+    body: str = Field(min_length=1, max_length=1000)
+    created_at: datetime = Field(default_factory=utc_now)
+
+    @field_validator("created_at")
+    @classmethod
+    def created_at_must_be_utc(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+
 class Incident(StrictModel):
     id: NonEmptyString
     title: NonEmptyString
@@ -197,6 +209,10 @@ class Incident(StrictModel):
     status: IncidentStatus = Field(default=IncidentStatus.OPEN, strict=False)
     created_at: datetime = Field(default_factory=utc_now)
     alert_ids: list[NonEmptyString] = Field(default_factory=list)
+    alert_group_id: NonEmptyString | None = None
+    asset_id: NonEmptyString | None = None
+    finding_ids: list[NonEmptyString] = Field(default_factory=list)
+    notes: list[IncidentNote] = Field(default_factory=list)
 
     @field_validator("created_at")
     @classmethod
