@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(diagnostics): add isolated runtime load test | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 9 alerts & incidents | Last green commit: docs: record gate B automation results | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (remaining Cloud check)** — Open Settings > Diagnostics on the deployed app, run the load test, and record the measurements in ADR-001-platform-limits.md. P10-1 can proceed in parallel.
+**GATE B (remaining checks)** — Cloud memory capture and real Nmap/ZAP export validation remain open; P10-1 can proceed in parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -34,7 +34,7 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(diagnostics): add
 - [x] P1-3 ruff + pytest config, first passing test
 - [x] P1-4 `.streamlit/config.toml` (maxUploadSize=20, minimal toolbar, theme from DESIGN_GUIDE), `secrets.toml.example`, `.env.example`
 - [x] P1-5 GitHub Actions: ruff + pytest
-- [ ] P1-6 Push to GitHub (human pushes)
+- [x] P1-6 Push to GitHub (pushed after explicit authorization)
 - [x] P1-7 Minimal `app.py` with `st.navigation` (sections per DESIGN_GUIDE) + AppTest smoke test
 - [x] P1-8 Install Streamlit skills: `npx skills add streamlit/agent-skills -s developing-with-streamlit` (or clone `github.com/streamlit/agent-skills`, copy `developing-with-streamlit` into `.claude/skills/`); keep `frontend-design` already present
 ### Phase 2 — Models (D3–5)
@@ -56,13 +56,13 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(diagnostics): add
 - [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
 - Gate B automation evidence:
   - [x] `git status -sb` and `git log origin/main..HEAD --oneline` checked; local branch was 42 commits ahead of `origin/main` before this task.
-  - [x] `git push origin main` attempted; blocked by DNS: `Could not resolve host: github.com`.
-  - [x] `git push --tags` attempted; blocked by the same DNS error.
-  - [x] `gh run list --limit 3` attempted; GitHub API unavailable (`error connecting to api.github.com`). CI remains unverified.
-  - [x] `curl -sI https://threadwatch.streamlit.app` attempted; no HTTP status line was received in this environment.
+  - [x] `git push origin main` succeeded (`9aa3178..ca8a8e3`); initial sandbox DNS failure was resolved by retrying with network authorization.
+  - [x] `git push --tags` succeeded; `gate-b-candidate` was pushed only after CI passed.
+  - [x] `gh run list --limit 3` showed CI run `50168034342`; its quality job passed (Lint + Test).
+  - [x] `curl -sI https://threadwatch.streamlit.app` returned `HTTP/1.1 303 See Other` (Streamlit authentication redirect).
   - [x] Nmap found and one authorized scan attempted; DNS resolution of `scanme.nmap.org` failed, zero hosts scanned, and no invalid/empty scan report was retained.
   - [x] Docker availability checked; Docker is unavailable, so the passive ZAP baseline was skipped.
-  - [ ] Real Nmap/ZAP exports parsed and validated. Keep the known issue below open.
+  - [ ] Real Nmap/ZAP exports parsed and validated. Keep the known issue below open; the scan host could not resolve and Docker is unavailable.
   - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
   - Gate B is not tagged; create `gate-b-candidate` only after push and green CI are confirmed.
 ### Phase 8 — Detection (D17–21)
@@ -87,7 +87,7 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(diagnostics): add
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
-| 2026-12-18 | Gate B automation | Added isolated Settings diagnostics; local ruff clean and 186 tests pass; GitHub/DNS and real sample checks unavailable; Cloud memory remains pending | feat(diagnostics): add isolated runtime load test |
+| 2026-12-18 | Gate B automation | Pushed main and candidate tag after CI run 50168034342 passed; app returned HTTP 303; no real export could be obtained; Cloud memory remains pending | docs: record gate B automation results |
 | 2026-12-17 | P9-3 follow-up | Incidents can be created from selected alert IDs as well as a group; ruff clean and 182 tests pass | fix(incidents): support selected-alert creation |
 | 2026-12-17 | P9-4 | Added read-only filtered audit history and formula-safe CSV; SOC imports/mapping saves now write audit entries; full suite 182 passed | feat(audit): add read-only audit history |
 | 2026-12-17 | P9-3 | Added group-based incident creation, explicit audited lifecycle, deterministic UTC event/alert/note timeline, asset-related findings, and demo flow; full suite 179 passed | feat(incidents): add audited incident workflow |

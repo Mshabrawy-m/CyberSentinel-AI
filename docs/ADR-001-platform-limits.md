@@ -59,7 +59,7 @@ The [Structured Outputs guide](https://console.groq.com/docs/structured-outputs)
 
 ## Gate B automation observations (2026-12-18)
 
-- GitHub push was attempted for `main` and tags, but the environment could not resolve `github.com`; the deployed app probe returned no HTTP status line. `gh run list --limit 3` could not reach `api.github.com`, so CI is unverified. No `gate-b-candidate` tag was created.
+- `main` was pushed through `ca8a8e3`; the initial sandbox DNS failure was resolved by retrying with network authorization. Existing tags and `gate-b-candidate` were pushed. GitHub Actions run `50168034342` passed its quality job (Lint and Test). The app probe returned `HTTP/1.1 303 See Other`, a Streamlit authentication redirect.
 - One authorized Nmap invocation was attempted. DNS resolution for `scanme.nmap.org` failed and zero hosts were scanned; its empty/error report was discarded and does not count as a real sample. Docker is unavailable, so the passive ZAP baseline was skipped. Real Nmap/ZAP parser validation remains open.
 - Settings now includes isolated 50,000-row diagnostics, using the production CLF parser and detection engine with a temporary in-memory store. Local unit/AppTest checks pass, but no Cloud memory values are available from this environment.
 - **Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into this ADR.** Record parse/detection seconds, RSS before/after/peak, and RSS after cleanup here once collected.
