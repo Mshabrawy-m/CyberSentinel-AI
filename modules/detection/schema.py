@@ -45,8 +45,30 @@ class RuleThreshold(StrictRuleModel):
 
 
 class SequenceStage(StrictRuleModel):
-    filters: dict[str, str | list[str]]
+    filters: dict[str, str | list[str]] = Field(default_factory=dict)
+    fields: list[str] = Field(default_factory=list)
+    decode_passes: int = Field(default=0, ge=0, le=2)
+    regex_any: list[str] = Field(default_factory=list, max_length=20)
     minimum: int = Field(default=1, ge=1, le=100_000)
+
+    @field_validator("fields")
+    @classmethod
+    def valid_stage_fields(cls, values: list[str]) -> list[str]:
+        if set(values) - _FIELD_NAMES:
+            raise ValueError("sequence fields contain an unsupported event field")
+        return values
+
+    @field_validator("filters")
+    @classmethod
+    def valid_stage_filters(cls, values: dict[str, str | list[str]]) -> dict[str, str | list[str]]:
+        if set(values) - _FIELD_NAMES:
+            raise ValueError("sequence filters contain an unsupported event field")
+        return values
+
+    @field_validator("regex_any")
+    @classmethod
+    def stage_regexes_are_safe(cls, values: list[str]) -> list[str]:
+        return _validate_regexes(values)
 
 
 class RuleDetection(StrictRuleModel):
@@ -76,16 +98,18 @@ class RuleDetection(StrictRuleModel):
     @field_validator("regex_any")
     @classmethod
     def regexes_are_bounded_and_valid(cls, values: list[str]) -> list[str]:
-        for pattern in values:
-            if len(pattern) > 256 or _UNSAFE_REGEX.search(pattern):
-                raise ValueError(
-                    "regex exceeds safety constraints; nested quantifiers are rejected"
-                )
-            try:
-                re.compile(pattern)
-            except re.error as exc:
-                raise ValueError(f"invalid detection regex: {exc}") from exc
-        return values
+        return _validate_regexes(values)
+
+
+def _validate_regexes(values: list[str]) -> list[str]:
+    for pattern in values:
+        if len(pattern) > 256 or _UNSAFE_REGEX.search(pattern):
+            raise ValueError("regex exceeds safety constraints; nested quantifiers are rejected")
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"invalid detection regex: {exc}") from exc
+    return values
 
 
 class DetectionRule(StrictRuleModel):

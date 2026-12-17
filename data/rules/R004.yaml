@@ -10,10 +10,11 @@ detection:
     - "(?i)'\\s*or\\s*'?1'?\\s*=\\s*'?1"
     - '(?i)information_schema'
     - '(?i)sleep\s*\('
-    - '(?i)(--|#)\s*$'
+    - '(?i)(?:--|#)\s*$'
   threshold: {count: 1, window: 5m, group_by: [src_ip], severity_if_met: medium}
   severity_escalations:
     - {count: 3, window: 5m, group_by: [src_ip], severity_if_met: high}
 severity: medium
 attack: [T1190]
 false_positives: [authorized SQL injection scanners]
+

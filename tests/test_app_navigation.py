@@ -41,9 +41,8 @@ PAGES = [
     (
         "ui/pages/detections.py",
         "Detections",
-        "Run deterministic rules against normalized events.",
-        "No normalized events are available. Import a supported log source before "
-        "evaluating the rules.",
+        "Run deterministic rules against normalized events and inspect the evidence windows.",
+        "No project is available. Create a project and bind a normalized log source.",
     ),
     (
         "ui/pages/alerts.py",
