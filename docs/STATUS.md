@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(audit): add read-only audit history | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 9 | Phase: 9 alerts & incidents | Last green commit: fix(incidents): support selected-alert creation | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
 **GATE B (human steps)** — Verify the deployed app and memory budget; P10-1 can proceed in parallel.
@@ -76,6 +76,7 @@ Day: 9 | Phase: 9 alerts & incidents | Last green commit: feat(audit): add read-
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-17 | P9-3 follow-up | Incidents can be created from selected alert IDs as well as a group; ruff clean and 182 tests pass | fix(incidents): support selected-alert creation |
 | 2026-12-17 | P9-4 | Added read-only filtered audit history and formula-safe CSV; SOC imports/mapping saves now write audit entries; full suite 182 passed | feat(audit): add read-only audit history |
 | 2026-12-17 | P9-3 | Added group-based incident creation, explicit audited lifecycle, deterministic UTC event/alert/note timeline, asset-related findings, and demo flow; full suite 179 passed | feat(incidents): add audited incident workflow |
 | 2026-12-17 | P8-7 | Added an independent 147-event holdout and per-rule evaluation; R004 recall 0.818 with two documented misses, no false positives; rules unchanged | eval(detection): add independent holdout |

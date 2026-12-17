@@ -49,6 +49,26 @@ if alerts:
                     st.error(str(exc))
     else:
         st.caption("No alert group has both a source IP and an asset binding.")
+    with st.form("incident-create-from-alerts"):
+        st.subheader("Create from selected alerts")
+        selected_alert_ids = st.multiselect(
+            "Alerts", sorted(alert.id for alert in alerts), key="incident-selected-alerts"
+        )
+        selected_title = st.text_input(
+            "Selected-alert incident title", max_chars=160, key="incident-selected-title"
+        )
+        selected_actor = st.text_input(
+            "Analyst", value="analyst", key="incident-selected-actor"
+        )
+        if st.form_submit_button("Create from selected alerts"):
+            try:
+                service.create_from_alerts(
+                    selected_alert_ids, title=selected_title, actor=selected_actor
+                )
+                st.success("Incident created from the selected alerts.")
+                st.rerun()
+            except (ValueError, ValidationError) as exc:
+                st.error(str(exc))
 else:
     empty_state(
         "No alerts are available. Import logs and run detection before creating an incident."
