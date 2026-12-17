@@ -44,3 +44,44 @@ synthetic, and authored by us. It is designed to exercise known rule boundaries,
 represent real production distributions. Perfect scores on these constructed scenarios are
 not a claim of real-world detection accuracy; the local benchmark does not establish Cloud
 memory behavior.
+# Holdout
+
+This is a separate 147-event synthetic holdout authored from attack and benign
+scenario descriptions, not from the rule regexes. Labels use `expected_rules`;
+R012 positives are events whose source IP appears in the supplied IOC list.
+Assessment activity is excluded from scoring. The benign false-positive
+denominator is 51 events for every rule. The numbers below are measured against
+the current rules, without tuning them after evaluation.
+
+| Rule | TP | FP | FN | Precision | Recall | F1 | Benign FP / N |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| R001 | 30 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R002 | 10 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R003 | 1 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R004 | 9 | 0 | 2 | 1.000 | 0.818 | 0.900 | 0 / 51 |
+| R005 | 5 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R006 | 15 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R007 | 30 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R008 | 1 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R009 | 2 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R010 | 3 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R011 | 1 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+| R012 | 1 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0 / 51 |
+
+Misses:
+
+- R004 `HOLD-0037`, `/search/union/**/select`: inline comment separators interrupt
+  the contiguous `union select` phrase the current indicator expects.
+- R004 `HOLD-0040`, `/search/id=7 OR 2=2`: the boolean condition is a tautology,
+  but the current rule only includes the narrower `1=1` form.
+
+False positives: none in this holdout. The blog post mentioning “union select”,
+ordinary `../` referrer context, and monitoring user-agent lookalike did not alert.
+
+Candidate rule improvements (future work, not applied): consider bounded
+normalization for SQL comments between tokens and safer tautology patterns with
+context constraints; validate each against a new independent sample before use.
+
+The dataset-v2 1.00 results are sanity checks on self-authored data, not
+accuracy claims. This holdout is also synthetic and small; neither result
+establishes real-world accuracy.
