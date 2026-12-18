@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import unicodedata
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
 
@@ -57,15 +58,15 @@ class AIClient:
     ) -> AIResult[OutputT]:
         schema = output_type.model_json_schema()
         ordered = sorted(evidence, key=lambda item: (-item.priority, item.id))[:100]
-        payload = self.redactor.redact({
+        payload = _strip_control_chars(self.redactor.redact({
             "question": question[:2000],
             "evidence": [item.model_dump() for item in ordered],
             "tool_context": [item[:2000] for item in (tool_context or [])[-6:]],
-        })
+        }))
         system = (
             f"{_SYSTEM}\nTask: {instruction[:2000]}\nSchema: {json.dumps(schema, sort_keys=True)}"
         )
-        system = self.redactor.redact_text(system)
+        system = _strip_control_chars(self.redactor.redact_text(system))
         while True:
             messages = _messages(system, payload)
             # Reserve room for the single repair instruction.
@@ -118,3 +119,13 @@ def _messages(system: str, payload: dict[str, Any]) -> list[dict[str, str]]:
 
 def _estimate(messages: list[dict[str, str]]) -> int:
     return (sum(len(message["content"]) for message in messages) + 3) // 4
+
+
+def _strip_control_chars(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _strip_control_chars(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_strip_control_chars(item) for item in value]
+    if isinstance(value, str):
+        return "".join(char for char in value if unicodedata.category(char) != "Cc")
+    return value
