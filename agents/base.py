@@ -71,6 +71,7 @@ class BaseAgent:
     def run(self, question: str, evidence: list[EvidenceSummary] | None = None) -> AgentResult:
         client = self.client.new_run()
         supplied = list(evidence or [])
+        valid_evidence_ids = {item.id for item in supplied}
         contexts: list[str] = []
         calls: list[str] = []
         flags: list[str] = []
@@ -99,7 +100,19 @@ class BaseAgent:
                 step = response.output
                 output_tokens += (len(step.model_dump_json()) + 3) // 4
                 if step.action == "final":
-                    claims = tuple(step.claims)
+                    unknown_ids = {
+                        evidence_id
+                        for claim in step.claims
+                        for evidence_id in claim.evidence_ids
+                        if evidence_id not in valid_evidence_ids
+                    }
+                    if unknown_ids:
+                        flags.append("unknown_evidence_id")
+                        break
+                    claims = tuple(
+                        claim if claim.evidence_ids else Claim(text="insufficient evidence")
+                        for claim in step.claims
+                    )
                     estimate = step.analytic_estimate
                     status = "completed"
                     break
@@ -117,6 +130,7 @@ class BaseAgent:
                     break
                 calls.append(call.name)
                 contexts.append(result.context[:2000])
+                valid_evidence_ids.update(item.id for item in result.evidence)
                 by_id = {item.id: item for item in supplied}
                 by_id.update({item.id: item for item in result.evidence})
                 supplied = list(by_id.values())

@@ -61,3 +61,26 @@ def test_unlisted_tool_is_never_executed():
     assert audits.list()
 
 
+def test_unknown_evidence_id_rejects_the_generated_answer():
+    instance, _provider, runs, _audits = agent([
+        json.dumps({"action": "final", "claims": [
+            {"text": "The evidence proves access.", "evidence_ids": ["EVD-UNKNOWN1"]}
+        ], "analytic_estimate": 0.9})
+    ])
+    result = instance.run("Review")
+    assert result.status == "failed" and result.claims == ()
+    assert result.flags == ("unknown_evidence_id",)
+    assert runs.get(result.run_id).output is None
+
+
+def test_claim_without_evidence_is_replaced_with_insufficient_evidence():
+    instance, _provider, _runs, _audits = agent([
+        json.dumps({"action": "final", "claims": [
+            {"text": "This claim has no support.", "evidence_ids": []}
+        ], "analytic_estimate": 0.5})
+    ])
+    result = instance.run("Review")
+    assert result.status == "completed"
+    assert result.claims[0].text == "insufficient evidence"
+
+

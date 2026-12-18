@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add read-only agent framework | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 12 AI | Last green commit: feat(ai): validate generated evidence IDs | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P12-7** — Validate every generated evidence ID against evidence supplied or queried in the current run.
+**P12-8** — Test that injected prompt and evidence strings cannot trigger unauthorized tool calls.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -79,7 +79,7 @@ Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add read-only agent framew
 - [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [x] P11-5 UI + known/unknown/not-proven view
 - [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
 ### Phase 12 — AI (D28–32)
-- [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [ ] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
+- [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [x] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32)** tag `gate-e`; STRETCH (only if passed): split into agents 4–7
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
@@ -88,6 +88,7 @@ Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add read-only agent framew
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | P12-7 | Rejects any unknown citation and replaces uncited claims with "insufficient evidence"; 4 agent tests pass, Ruff clean | feat(ai): validate generated evidence IDs |
 | 2026-12-18 | P12-3 | Added bounded BaseAgent, project-scoped read-only tools, and audited run metadata; Ruff clean, agent tests pass | feat(ai): add read-only agent framework |
 | 2026-12-18 | P12-2 | Added bounded provider, schema fallback, one repair, redacted cache and retry tests. Groq documentation verified in ADR-001. Ruff clean, 233 fast tests pass | feat(ai): add bounded structured provider |
 | 2026-12-18 | P12-1 | Added session-local pseudonyms and irreversible secret masking. Ruff clean, 227 fast tests passed before the final redaction regression, and all 3 redaction tests pass | feat(ai): add session redaction |
