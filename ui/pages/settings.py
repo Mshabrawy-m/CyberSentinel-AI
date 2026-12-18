@@ -2,8 +2,13 @@
 
 import streamlit as st
 
-from core.models import Alert, Finding, Project, SecurityEvent
-from core.repositories.session import session_repository
+from core.models import AgentRun, Alert, Finding, Project, SecurityEvent
+from core.repositories.session import (
+    ai_configuration,
+    ai_enabled,
+    session_repository,
+    set_ai_consent,
+)
 from modules.diagnostics import read_process_memory, run_load_test, runtime_versions
 from modules.soc.event_store import EventStore
 from ui.components import empty_state, page_header
@@ -23,6 +28,19 @@ page_header(
 projects = session_repository(Project).list()
 if not projects:
     empty_state("No project settings are available. Create a project before setting its scope.")
+
+st.subheader("AI")
+configuration = ai_configuration()
+consent = st.checkbox(
+    "Send redacted evidence summaries to Groq", value=ai_enabled(), key="settings-ai-consent"
+)
+set_ai_consent(consent)
+st.caption(f"Groq key configured: {'yes' if configuration.key_configured else 'no'}")
+st.caption(f"Model names configured: {'yes' if configuration.models_configured else 'no'}")
+runs = session_repository(AgentRun).list()
+last_run = max(runs, key=lambda run: (run.created_at, run.id), default=None)
+remaining = 6 - last_run.model_calls if last_run else 6
+st.caption(f"Last run call budget remaining: {remaining} of 6. A new run starts with 6 calls.")
 
 event_repository = session_repository(SecurityEvent)
 event_columns = event_repository.columnar(("id", "project_id"))
