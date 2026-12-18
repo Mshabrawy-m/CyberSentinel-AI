@@ -63,3 +63,12 @@ The [Structured Outputs guide](https://console.groq.com/docs/structured-outputs)
 - One authorized Nmap invocation was attempted. DNS resolution for `scanme.nmap.org` failed and zero hosts were scanned; its empty/error report was discarded and does not count as a real sample. Docker is unavailable, so the passive ZAP baseline was skipped. Real Nmap/ZAP parser validation remains open.
 - Settings now includes isolated 50,000-row diagnostics, using the production CLF parser and detection engine with a temporary in-memory store. Local unit/AppTest checks pass, but no Cloud memory values are available from this environment.
 - **Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into this ADR.** Record parse/detection seconds, RSS before/after/peak, and RSS after cleanup here once collected.
+
+## Groq structured output (2026-12-18)
+
+**VERIFIED** at [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs).
+The docs list strict schema support for selected models and best-effort schema
+support for a wider set. JSON object mode is available for other models and
+requires application validation. Streaming and tool use are unavailable with
+structured outputs. Model names remain configurable through secrets. The client
+falls back to JSON object mode when the selected model rejects schema mode.
