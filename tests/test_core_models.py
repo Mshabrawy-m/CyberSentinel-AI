@@ -98,6 +98,7 @@ def test_valid_domain_entities_pass_validation() -> None:
         not_proven=["successful exploitation"],
         evidence_ids=[evidence.id],
         analyst_approved=True,
+        direct_indicator=True,
     )
     run = AgentRun(
         id="RUN-a1b2c3d4",

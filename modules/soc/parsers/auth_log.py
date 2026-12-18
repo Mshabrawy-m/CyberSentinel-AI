@@ -4,6 +4,7 @@ import re
 from datetime import datetime
 
 from core.ids import content_hash
+from core.models import LogSourceType
 from modules.soc.parsers.common import (
     MAX_ERRORS,
     MAX_FILE_BYTES,
@@ -116,6 +117,7 @@ def parse_auth_log(
                                 project_id=project_id,
                                 asset_id=asset_id,
                                 timezone_name=timezone_name,
+                                source_type=LogSourceType.AUTH,
                                 year_assumed=True,
                                 timestamp_override=timestamp,
                                 auth_user=event_match.group("user"),

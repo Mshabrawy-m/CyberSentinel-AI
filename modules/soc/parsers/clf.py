@@ -5,6 +5,7 @@ from io import StringIO
 from urllib.parse import urlsplit
 
 from core.ids import content_hash
+from core.models import LogSourceType
 from modules.soc.parsers.common import (
     MAX_FILE_BYTES,
     MAX_LINE_LENGTH,
@@ -99,6 +100,7 @@ def parse_clf_logs(
                 project_id=project_id,
                 asset_id=asset_id,
                 timezone_name=timezone_name,
+                source_type=LogSourceType.WEB_ACCESS,
                 action="http_request",
                 outcome="success" if int(fields["status"]) < 400 else "failure",
                 query=target.query or None,

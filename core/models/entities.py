@@ -26,6 +26,7 @@ from core.models.enums import (
     ImportStatus,
     IncidentStatus,
     LogImportFormat,
+    LogSourceType,
     Severity,
 )
 
@@ -115,6 +116,12 @@ class Finding(StrictModel):
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     dedup_key: Sha256Hex
     status: FindingStatus = Field(default=FindingStatus.OPEN, strict=False)
+    scan_at: datetime | None = None
+
+    @field_validator("scan_at")
+    @classmethod
+    def scan_time_must_be_utc(cls, value: datetime | None) -> datetime | None:
+        return ensure_utc(value) if value is not None else None
 
 
 class SecurityEvent(StrictModel):
@@ -141,6 +148,7 @@ class SecurityEvent(StrictModel):
     action: str | None = None
     outcome: str | None = None
     source_id: NonEmptyString
+    source_type: LogSourceType | None = Field(default=None, strict=False)
     dedup_key: Sha256Hex | None = None
     tags: set[NonEmptyString] = Field(default_factory=set)
 
@@ -244,11 +252,15 @@ class Correlation(StrictModel):
     not_proven: list[str] = Field(default_factory=list)
     evidence_ids: list[NonEmptyString] = Field(min_length=1)
     analyst_approved: bool = False
+    matched_event_count: int = Field(default=0, ge=0)
+    independent_source_count: int = Field(default=0, ge=0, le=4)
+    direct_indicator: bool = False
+    component_reasons: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def confirmed_state_requires_score_and_approval(self) -> "Correlation":
         if self.state == CorrelationState.CONFIRMED and (
-            self.score < 80 or not self.analyst_approved
+            self.score < 80 or not self.analyst_approved or not self.direct_indicator
         ):
             raise ValueError("confirmed correlation requires score >= 80 and analyst approval")
         return self

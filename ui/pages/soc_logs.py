@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from core.ids import content_hash
-from core.models import Asset, AuditLog, LogFieldMapping, Project, SecurityEvent
+from core.models import Asset, AuditLog, LogFieldMapping, LogSourceType, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
 from modules.soc.event_store import EventLimitError, EventStore
 from modules.soc.parsers.common import EventImportResult, invalid_report_csv
@@ -104,8 +104,15 @@ else:
         )
         raw = uploaded.getvalue() if uploaded is not None else None
         mapping: dict[str, str] = {}
+        source_type = None
         columns: list[str] = []
         if raw is not None and log_format not in {"auth_log", "clf"}:
+            source_type = st.selectbox(
+                "Log source type for correlation",
+                [None, *LogSourceType],
+                format_func=lambda value: value.value.replace("_", " ") if value else "Unspecified",
+                key="soc-source-type",
+            )
             try:
                 columns = service.columns(raw, log_format)
             except ValueError as exc:
@@ -159,6 +166,7 @@ else:
             content_hash(raw) if raw is not None else "",
             tuple(sorted(mapping.items())),
             auth_year,
+            source_type,
         )
         if st.button(
             "Parse log file",
@@ -193,6 +201,7 @@ else:
                     format=log_format,
                     mapping=mapping,
                     timezone_name=timezone_name,
+                    source_type=source_type,
                 )
             set_session_value(
                 _PENDING_KEY,

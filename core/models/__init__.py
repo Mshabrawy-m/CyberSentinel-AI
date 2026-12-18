@@ -28,6 +28,7 @@ from core.models.enums import (
     ImportStatus,
     IncidentStatus,
     LogImportFormat,
+    LogSourceType,
     Severity,
 )
 
@@ -54,6 +55,7 @@ __all__ = [
     "ImportStatus",
     "LogFieldMapping",
     "LogImportFormat",
+    "LogSourceType",
     "GenericImportFormat",
     "Project",
     "SecurityEvent",

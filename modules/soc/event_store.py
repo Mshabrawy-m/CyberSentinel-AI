@@ -69,6 +69,8 @@ class EventStore:
             "action",
             "outcome",
             "assessment_activity",
+            "source_id",
+            "source_type",
         ]
         columnar = getattr(self._events, "columnar", None)
         if columnar is None:

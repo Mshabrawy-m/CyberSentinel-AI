@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.ids import content_hash, event_dedup_key, id_from_hash
-from core.models import SecurityEvent
+from core.models import LogSourceType, SecurityEvent
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_LOG_ROWS = 100_000
@@ -143,6 +143,7 @@ def make_event(
     protocol: str | None = None,
     response_size: int | None = None,
     referrer: str | None = None,
+    source_type: LogSourceType | None = None,
 ) -> SecurityEvent:
     values = {
         target: clean_text(record.get(source_column)) for target, source_column in mapping.items()
@@ -195,6 +196,7 @@ def make_event(
         action=action if action is not None else (values.get("action") or None),
         outcome=outcome if outcome is not None else (values.get("outcome") or None),
         source_id=source_id,
+        source_type=source_type,
         dedup_key=dedup_key,
     )
 

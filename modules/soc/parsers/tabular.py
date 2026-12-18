@@ -5,6 +5,7 @@ import json
 from typing import Any, Literal
 
 from core.ids import content_hash
+from core.models import LogSourceType
 from modules.soc.parsers.common import (
     MAX_ERRORS,
     MAX_FILE_BYTES,
@@ -37,6 +38,7 @@ def parse_tabular_logs(
     format: LogFormat,
     mapping: dict[str, str],
     timezone_name: str,
+    source_type: LogSourceType | None = None,
 ) -> EventImportResult:
     """Normalize mapped records to UTC SecurityEvents and report invalid rows."""
     try:
@@ -66,6 +68,7 @@ def parse_tabular_logs(
                 project_id=project_id,
                 asset_id=asset_id,
                 timezone_name=timezone_name,
+                source_type=source_type,
             )
         except (ValueError, TypeError) as exc:
             reason = str(exc)

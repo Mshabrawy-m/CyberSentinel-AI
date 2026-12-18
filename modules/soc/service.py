@@ -3,7 +3,7 @@
 from typing import Literal
 
 from core.ids import stable_id
-from core.models import Asset, AuditLog, LogFieldMapping, LogImportFormat, Project
+from core.models import Asset, AuditLog, LogFieldMapping, LogImportFormat, LogSourceType, Project
 from core.models.common import utc_now
 from core.repositories.protocol import Repository
 from modules.soc.event_store import EventCommitResult, EventImportEstimate, EventStore
@@ -72,6 +72,7 @@ class SocLogService:
         format: TabularFormat,
         mapping: dict[str, str],
         timezone_name: str,
+        source_type: LogSourceType | None = None,
     ) -> EventImportResult:
         project = self._projects.get(project_id)
         asset = self._assets.get(asset_id)
@@ -87,6 +88,7 @@ class SocLogService:
             format=format,
             mapping=mapping,
             timezone_name=timezone_name,
+            source_type=source_type,
         )
 
     def parse_auth(

@@ -42,7 +42,7 @@ class Points(StrictConfig):
 class Thresholds(StrictConfig):
     potentially_related: int = Field(gt=0)
     corroborated: int = Field(gt=0)
-    confirmed: int = Field(gt=0, le=100)
+    confirmed: int = Field(ge=80, le=90)
     minimum_independent_sources: int = Field(ge=2, le=4)
 
     @model_validator(mode="after")

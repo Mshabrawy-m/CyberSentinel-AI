@@ -73,6 +73,13 @@ class LogImportFormat(StrEnum):
     NDJSON = "ndjson"
 
 
+class LogSourceType(StrEnum):
+    WEB_ACCESS = "web_access"
+    AUTH = "auth"
+    ERROR_DB = "error_db"
+    FIREWALL = "firewall"
+
+
 class GenericImportFormat(StrEnum):
     CSV = "generic_csv"
     JSON = "generic_json"

@@ -1,8 +1,9 @@
 """Create a clearly labeled demo project and import its scanner reports normally."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
-from core.models import Asset, Project
+from core.models import Asset, LogSourceType, Project
 from modules.assets.service import AssetService
 from modules.pentest.service import PentestImportService
 from modules.projects.service import ProjectService
@@ -62,6 +63,10 @@ class DemoDatasetService:
             parsed = self._pentest_import.parse(raw, filename, asset.id, format_name)
             if parsed.status.value == "rejected":
                 raise ValueError(f"Generated demo report {filename} was rejected: {parsed.errors}")
+            parsed.findings = [
+                finding.model_copy(update={"scan_at": datetime(2026, 12, 13, 10, tzinfo=UTC)})
+                for finding in parsed.findings
+            ]
             imported, _duplicates = self._pentest_import.commit_import(
                 project_id=project.id,
                 asset_id=asset.id,
@@ -92,7 +97,8 @@ class DemoDatasetService:
         self._soc_logs.save_field_mapping(project.id, "csv", mapping)
         connection_result = self._soc_logs.parse_tabular(
             files["firewall.csv"], "firewall.csv", project_id=project.id, asset_id=asset.id,
-            format="csv", mapping=mapping, timezone_name=project.timezone
+            format="csv", mapping=mapping, timezone_name=project.timezone,
+            source_type=LogSourceType.FIREWALL,
         )
         if connection_result.status == "rejected":
             raise ValueError(
