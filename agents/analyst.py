@@ -1,26 +1,15 @@
 """Finding and correlation analysis constrained to referenced evidence."""
 
-import re
 from typing import ClassVar
 
 from pydantic import Field
 
-from agents.structured import StructuredAgent
+from agents.structured import StructuredAgent, contains_success_claim
 from core.models import AgentRun, AuditLog, CorrelationState
 from core.repositories.protocol import Repository
 from integrations.llm import AIClient
 
 from .base import AgentModel
-
-_SUCCESS_CLAIM = re.compile(
-    r"\b(?:attack|exploit(?:ation)?|compromise|intrusion)\b.{0,100}"
-    r"\b(?:succeed(?:ed)?|successful(?:ly)?|confirmed|occurred|was achieved)\b"
-    r"|\b(?:succeed(?:ed)?|successful(?:ly)?|confirmed)\b.{0,100}"
-    r"\b(?:attack|exploit(?:ation)?|compromise|intrusion)\b"
-    r"|\b(?:attacker|intruder)\s+(?:has\s+)?(?:gained|obtained|established)\s+"
-    r"(?:unauthorized\s+)?access\b",
-    re.IGNORECASE | re.DOTALL,
-)
 
 
 class AnalystOutput(AgentModel):
@@ -59,4 +48,4 @@ class AnalystAgent(StructuredAgent[AnalystOutput]):
         if correlation_state == CorrelationState.CONFIRMED:
             return None
         text = " ".join([output.summary, output.likely_impact, *output.known])
-        return "unconfirmed_success_claim" if _SUCCESS_CLAIM.search(text) else None
+        return "unconfirmed_success_claim" if contains_success_claim(text) else None

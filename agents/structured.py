@@ -1,5 +1,6 @@
 """Shared execution, provenance, and citation checks for typed agent outputs."""
 
+import re
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
@@ -18,6 +19,15 @@ from core.repositories.protocol import Repository
 from integrations.llm import AIClient, EvidenceSummary
 
 OutputT = TypeVar("OutputT", bound=BaseModel)
+_SUCCESS_CLAIM = re.compile(
+    r"\b(?:attack|exploit(?:ation)?|compromise|intrusion)\b.{0,100}"
+    r"\b(?:succeed(?:ed)?|successful(?:ly)?|confirmed|occurred|was achieved)\b"
+    r"|\b(?:succeed(?:ed)?|successful(?:ly)?|confirmed)\b.{0,100}"
+    r"\b(?:attack|exploit(?:ation)?|compromise|intrusion)\b"
+    r"|\b(?:attacker|intruder)\s+(?:has\s+)?(?:gained|obtained|established)\s+"
+    r"(?:unauthorized\s+)?access\b",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 @dataclass(frozen=True)
@@ -140,3 +150,7 @@ def cited_evidence_ids(output: BaseModel) -> set[str]:
 
     visit(output.model_dump(mode="python"))
     return identifiers
+
+
+def contains_success_claim(text: str) -> bool:
+    return bool(_SUCCESS_CLAIM.search(text))
