@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 12 AI / early P13-4 audit | Last green code commit: 659a650 (256 fast tests; Ruff clean; slow CLF budget fails locally) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 14 hardening | Last green code commit: 983b2f0 (Ruff clean; 266 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P14-01 (Medium)** — Establish a trust model for imported audit history; see `docs/AUDIT_REPORT.md`.
+**P13-1** — Define the report data model, then complete PDF and CSV/JSON exports (P13-2/P13-3).
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -53,7 +53,7 @@ Day: 12 | Phase: 12 AI / early P13-4 audit | Last green code commit: 659a650 (25
 - [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [x] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
 - [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
-- [ ] **GATE B (D18)** tag `gate-b`, memory budget checked on Cloud
+- [ ] **GATE B (D18) — HUMAN VERIFICATION REQUIRED.** Verify real Nmap/ZAP samples and Cloud memory before creating `gate-b`.
 - Gate B automation evidence:
   - [x] `git status -sb` and `git log origin/main..HEAD --oneline` checked; local branch was 42 commits ahead of `origin/main` before this task.
   - [x] `git push origin main` succeeded (`9aa3178..ca8a8e3`); initial sandbox DNS failure was resolved by retrying with network authorization.
@@ -66,7 +66,7 @@ Day: 12 | Phase: 12 AI / early P13-4 audit | Last green code commit: 659a650 (25
   - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
   - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
   - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
-  - [ ] Gate B human verification remains pending. Remote `gate-b`, `gate-c`, and `gate-d` tags point to `0463ff0`; tags do not establish human gate approval. Do not retag before verification.
+  - [ ] Gate B human verification remains pending. Unverified `gate-b`, `gate-c`, and `gate-d` tags were deleted; only `gate-a` remains verified. Create gate tags only after human verification.
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 - [x] P8-7 Independent labeled detection holdout and per-rule evaluation (147 events; 2 R004 misses; no false positives)
@@ -74,33 +74,32 @@ Day: 12 | Phase: 12 AI / early P13-4 audit | Last green code commit: 659a650 (25
 - [x] P9-1 alert triage/severity · [x] P9-2 grouping · [x] P9-3 incident lifecycle + timeline + notes · [x] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
 - [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [x] P10-4 technique search and evidence-linked detail UI (search by ID/name/tactic; 194 tests pass)
-- [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
+- [ ] **GATE C (D24) — HUMAN VERIFICATION REQUIRED.** Confirm engines work with no LLM before creating `gate-c`.
 ### Phase 11 — Red-to-Blue (D24–28)
 - [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [x] P11-5 UI + known/unknown/not-proven view
-- [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
+- [ ] **GATE D (D28) — HUMAN VERIFICATION REQUIRED.** Confirm no unsupported "Confirmed" state before creating `gate-d`.
 ### Phase 12 — AI (D28–32)
 - [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [x] P12-4 Analyst agent · [x] P12-5 SOC Investigator · [x] P12-6 Reporter · [x] P12-7 evidence-ID guard · [x] P12-8 injection tests · [x] P12-9 recorded Demo Mode · [x] P12-10 human-review step
 - [x] AI Settings: explicit consent, configured-key/model indicators, and call-budget visibility; AI remains off by default.
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
-- [ ] **GATE E (D32)** tag `gate-e`; STRETCH (only if passed): split into agents 4–7
+- [ ] **GATE E (D32) — HUMAN VERIFICATION REQUIRED.** Verify the AI workflow before creating `gate-e`; splitting into agents 4–7 is stretch-only.
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
-- [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [ ] P13-4 upload+prompt-injection security review · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
+- [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
 - [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
 
-### Phase 14 — Hardening backlog (ordered by severity)
-- [ ] P14-01 Medium — SEC-01: establish trust/authenticity for imported audit history.
-- [ ] P14-02 Medium — BANDIT-01: retain/confirm the fixed HTTPS source restriction.
-- [ ] P14-03 Medium — M12: finish report model and PDF/CSV/JSON exports.
-- [ ] P14-04 Medium — M02: implement and test dashboard counts and empty state.
-- [ ] P14-05 Medium — QUAL-01: resolve the measured slow CLF performance-budget failure.
-- [ ] P14-06 Low — BANDIT-02: review the assertion and synthetic-only random uses.
-- [ ] P14-07 Low — M01: add an AppTest proving cross-session isolation.
-- [ ] P14-08 Low — FLOW-01: add the complete session-level AppTest flow.
-- [ ] P14-09 Low — CLOUD-01: complete Cloud memory measurement and cache-bound review.
-- [ ] P14-10 Low — UI-01: complete the human visual review listed in `docs/AUDIT_REPORT.md`.
+### Phase 14 — Hardening backlog (requested order)
+- [x] M02 — Overview dashboard: exact project KPIs, readiness, recent 10 audit entries, blind spots, empty state, and count tests.
+- [x] FLOW-01 — One-session demo AppTest through detection, grouping, incident, correlation approve/revoke, FakeProvider, report gating, and bundle round-trip.
+- [x] M01 — Two-session AppTest proves project and asset data stay isolated.
+- [ ] P13-1..P13-3 — Report data model, PDF, and CSV/JSON exports.
+- [x] P13-4 — Security review and mitigation for imported, unauthenticated approvals.
+- [ ] P13-5..P13-8 — Evaluation chapter; full regression/resource test; Cloud acceptance; demo rehearsal/video.
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | SEC-01 / FLOW-01 | Imported confirmations are downgraded until locally approved; full demo flow exposed and regression-tested bundle IP normalization; Ruff clean, 266 fast tests pass | 983b2f0 |
+| 2026-12-18 | M01 | Added two-AppTest-session project/asset isolation regression | 59605c2 |
+| 2026-12-18 | M02 | Added exact-count Overview dashboard, readiness, recent audit, blind spots, empty state, and rendered count test | ef72d62 |
 | 2026-12-18 | Audit | Compared all 12 modules with acceptance tests; recorded security, quality, Cloud, UI and documentation findings; 256 fast tests passed, slow CLF budget failed; no Critical/High-S fixes qualified | docs(audit): record readiness review |
 | 2026-12-18 | P12-10 | Added consent-gated agent UI, redacted preview, Accept/Edit/Reject audit trail, and report filtering; AppTest/review tests pass, Ruff clean, 256 fast tests pass | feat(ai): gate agent outputs on human review |
 | 2026-12-18 | P12-9 | Added real-key recorder for parsed synthetic demo data; absent recording shows an honest empty state and saved samples are labeled not live. Test-fixture UI and loader: 3 passed | feat(ai): add recorded demo mode |

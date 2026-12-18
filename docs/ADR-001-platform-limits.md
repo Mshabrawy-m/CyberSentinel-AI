@@ -72,3 +72,14 @@ support for a wider set. JSON object mode is available for other models and
 requires application validation. Streaming and tool use are unavailable with
 structured outputs. Model names remain configurable through secrets. The client
 falls back to JSON object mode when the selected model rejects schema mode.
+
+## CLF 50,000-row local variance (2026-12-18)
+
+The isolated slow test was run three times sequentially on Windows/Python 3.12.10,
+without coverage or competing test processes. Parser timings were 18.449 s,
+18.236 s, and 17.953 s (median 18.236 s); each run reported a 209.1 MiB traced
+peak. The full-suite run earlier in this audit measured 58.789 s and 208.9 MiB,
+exceeding the test's 30-second budget. The isolated median is under budget and
+the allocation peak was consistent; this indicates machine/load variance, so no
+parser code or safety cap was changed. Re-run the isolated test before treating
+a future isolated timeout as a deterministic regression.
