@@ -272,6 +272,13 @@ class AgentRun(StrictModel):
     status: AgentRunStatus = Field(strict=False)
     input_ref: NonEmptyString
     output: str | None = None
+    input_hash: Sha256Hex | None = None
+    tool_calls: list[NonEmptyString] = Field(default_factory=list, max_length=6)
+    model_name: str = ""
+    model_calls: int = Field(default=0, ge=0, le=6)
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    flags: list[NonEmptyString] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utc_now)
 
     @field_validator("created_at")

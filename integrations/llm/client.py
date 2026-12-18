@@ -24,6 +24,7 @@ class EvidenceSummary(BaseModel):
     id: str = Field(min_length=1, max_length=80)
     title: str = Field(min_length=1, max_length=200)
     summary: str = Field(max_length=1000)
+    detail: str | None = Field(default=None, max_length=8192)
     priority: int = Field(default=0, ge=0, le=100)
 
 
@@ -45,15 +46,21 @@ class AIClient:
         self.budget = budget or RunBudget()
         self._cache: dict[str, BaseModel] = {}
 
+    def new_run(self) -> "AIClient":
+        """Start an isolated budget and response cache for one agent run."""
+        return AIClient(self.provider, self.redactor, RunBudget(max_calls=self.budget.max_calls))
+
     def generate(
         self, *, model: str, instruction: str, question: str,
         evidence: list[EvidenceSummary], output_type: type[OutputT],
+        tool_context: list[str] | None = None,
     ) -> AIResult[OutputT]:
         schema = output_type.model_json_schema()
         ordered = sorted(evidence, key=lambda item: (-item.priority, item.id))[:100]
         payload = self.redactor.redact({
             "question": question[:2000],
             "evidence": [item.model_dump() for item in ordered],
+            "tool_context": [item[:2000] for item in (tool_context or [])[-6:]],
         })
         system = (
             f"{_SYSTEM}\nTask: {instruction[:2000]}\nSchema: {json.dumps(schema, sort_keys=True)}"
@@ -63,9 +70,14 @@ class AIClient:
             messages = _messages(system, payload)
             # Reserve room for the single repair instruction.
             tokens = _estimate(messages) + 64
-            if tokens <= INPUT_TOKEN_LIMIT or not payload["evidence"]:
+            if tokens <= INPUT_TOKEN_LIMIT:
                 break
-            payload["evidence"].pop()
+            if payload["evidence"]:
+                payload["evidence"].pop()
+            elif payload["tool_context"]:
+                payload["tool_context"].pop(0)
+            else:
+                break
         prompt_hash = hashlib.sha256(
             json.dumps({"model": model, "messages": messages}, sort_keys=True).encode()
         ).hexdigest()
