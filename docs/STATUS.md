@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): score asset-bound evidence | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 11 | Phase: 11 Red-to-Blue | Last green commit: test(correlation): cover scenario and score boundaries | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P11-3** — Prove correlation states with the scenario matrix. Gate B remains human-only and parallel.
+**P11-4** — Analyze correlation coverage and blind spots. Gate B remains human-only and parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -75,7 +75,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): score as
 - [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [x] P10-4 technique search and evidence-linked detail UI (search by ID/name/tactic; 194 tests pass)
 - [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
 ### Phase 11 — Red-to-Blue (D24–28)
-- [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [ ] P11-3 12-scenario fixture matrix · [ ] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
+- [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [ ] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
 - [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
 ### Phase 12 — AI (D28–32)
 - [ ] P12-1 redaction module · [ ] P12-2 Groq provider + structured output + retry/backoff · [ ] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [ ] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
@@ -87,6 +87,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): score as
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | P11-3 | Added 13 scenarios, threshold boundaries, confirmation guard and shuffled replay; ruff clean, 223 tests pass | test(correlation): cover scenario and score boundaries |
 |---|---|---|---|
 | 2026-12-18 | P11-2 | Added vectorized asset-bound scoring, source types, scan timestamps and audited approval/revocation; ruff clean, 201 tests pass | feat(correlation): score asset-bound evidence |
 | 2026-12-18 | P11-1 | Validated scoring caps, thresholds and reviewed finding-class rule mappings; ruff clean, 199 tests pass | feat(correlation): validate scoring configuration |
