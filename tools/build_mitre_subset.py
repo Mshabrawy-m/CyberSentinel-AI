@@ -8,6 +8,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import urlparse
 from urllib.request import urlopen
 
 SOURCE_URL = (
@@ -22,7 +23,10 @@ TECHNIQUE_ID = re.compile(r"^T\d{4}(?:\.\d{3})?$")
 
 def _read_source(path: Path | None) -> dict[str, object]:
     if path is None:
-        with urlopen(SOURCE_URL, timeout=45) as response:  # noqa: S310 - fixed official URL
+        if urlparse(SOURCE_URL).scheme != "https":
+            raise ValueError("MITRE source URL must use HTTPS.")
+        # Reviewed: constant official URL, with its scheme validated above.
+        with urlopen(SOURCE_URL, timeout=45) as response:  # nosec B310
             raw = response.read(MAX_SOURCE_BYTES + 1)
     else:
         raw = path.read_bytes()

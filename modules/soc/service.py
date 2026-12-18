@@ -152,7 +152,8 @@ class SocLogService:
             raise ValueError("Rejected log parse results cannot be committed.")
         self._validate_binding(project_id, asset_id, result)
         asset = self._assets.get(asset_id)
-        assert asset is not None  # Binding validation above guarantees the asset exists.
+        if asset is None:
+            raise RuntimeError("Selected asset disappeared after binding validation.")
         tester_ips = {str(value) for value in asset.tester_ips}
         tagged_events = []
         for event in result.events:

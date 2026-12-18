@@ -32,7 +32,7 @@ def build_synthetic_clf_payload(count: int, seed: int = 281) -> bytes:
     """Generate bounded benign CLF rows using the regular demo record format."""
     if not 1 <= count <= 100_000:
         raise ValueError("CLF generation count must be between 1 and 100,000.")
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311
     paths = ("/", "/health", "/docs/start", "/products", "/login", "/old-page")
     agents = (
         "SyntheticBrowser/1.0", "Mozilla/5.0 (X11; Linux x86_64)", "curl/8.4.0",
@@ -46,7 +46,9 @@ def build_synthetic_clf_payload(count: int, seed: int = 281) -> bytes:
         rows.append(
             format_clf_line(
                 client, timestamp, paths[index % len(paths)], status,
-                rng.choice([180, 240, 320, 512]), agents[index % len(agents)],
+                # Synthetic data only.
+                rng.choice([180, 240, 320, 512]),  # nosec B311
+                agents[index % len(agents)],
             )
         )
     payload = ("\n".join(rows) + "\n").encode("utf-8")
@@ -57,7 +59,7 @@ def build_synthetic_clf_payload(count: int, seed: int = 281) -> bytes:
 
 def build_demo_files(seed: int = 281) -> dict[str, bytes]:
     """Return reproducible ≤2 MB data with positive and near-miss cases for every rule."""
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311
     apache: list[str] = []
     auth: list[str] = []
     firewall_rows: list[dict[str, str]] = []
@@ -99,7 +101,8 @@ def build_demo_files(seed: int = 281) -> dict[str, bytes]:
     ) -> None:
         nonlocal web_sequence
         web_sequence += 1
-        agent = ua or rng.choice(
+        # Synthetic data only.
+        agent = ua or rng.choice(  # nosec B311
             [
                 "SyntheticBrowser/1.0",
                 "Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0",
@@ -109,7 +112,10 @@ def build_demo_files(seed: int = 281) -> dict[str, bytes]:
         )
         apache.append(
             format_clf_line(
-                src_ip, timestamp, uri, status, rng.choice([180, 240, 320, 512]), agent
+                src_ip, timestamp, uri, status,
+                # Synthetic data only.
+                rng.choice([180, 240, 320, 512]),  # nosec B311
+                agent,
             )
         )
         label_event(

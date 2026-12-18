@@ -1,5 +1,7 @@
 """Project-scoped SOC field mapping persistence."""
 
+import pytest
+
 from core.models import Asset, LogFieldMapping, Project, SecurityEvent
 from core.repositories.in_memory import InMemoryRepository
 from modules.soc.event_store import EventStore
@@ -70,3 +72,46 @@ def test_tester_ips_tag_at_ingest_and_retag_when_asset_tester_ips_change():
     assert "assessment_activity" not in next(
         event.tags for event in retagged if str(event.src_ip) == "192.0.2.10"
     )
+
+
+def test_commit_import_reports_asset_disappearing_after_binding_validation(monkeypatch):
+    projects = InMemoryRepository(Project)
+    projects.save(Project(id="PRJ-race", name="Race test"))
+    assets = InMemoryRepository(Asset)
+    assets.save(
+        Asset(
+            id="AST-race",
+            project_id="PRJ-race",
+            name="Web host",
+            type="web",
+            criticality="medium",
+        )
+    )
+    events = InMemoryRepository(SecurityEvent)
+    service = SocLogService(
+        projects=projects,
+        assets=assets,
+        field_mappings=InMemoryRepository(LogFieldMapping),
+        event_store=EventStore(events),
+    )
+    parsed = parse_tabular_logs(
+        b"ts,src_ip\n2026-12-14T10:00:00Z,192.0.2.10\n",
+        "events.csv",
+        project_id="PRJ-race",
+        asset_id="AST-race",
+        format="csv",
+        mapping={"ts": "ts", "src_ip": "src_ip"},
+        timezone_name="UTC",
+    )
+    original_get = assets.get
+    calls = 0
+
+    def disappear_on_second_read(record_id):
+        nonlocal calls
+        calls += 1
+        return original_get(record_id) if calls == 1 else None
+
+    monkeypatch.setattr(assets, "get", disappear_on_second_read)
+    with pytest.raises(RuntimeError, match="disappeared after binding validation"):
+        service.commit_import("PRJ-race", "AST-race", parsed)
+    assert events.list() == []
