@@ -19,7 +19,7 @@ Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. Wh
 Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): add review page | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Cloud memory check and remaining human verification. Gate B stays human-only and parallel.
+**P12-1** — Implement session redaction. Gates B, C and D remain human-only and parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -88,6 +88,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): add revi
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | CI split | Measured the full suite at 55.91 s. The 19.15 s CLF test and detection performance test already have slow markers. Requested gate tags point to 0463ff0, with human checks still pending | ci: split slow tests |
 | 2026-12-18 | P11-5 | Added review page, audited decisions, scenario evaluation notes and bundle approval validation; ruff clean, 227 tests pass. Local HTTP check timed out | feat(correlation): add review page |
 | 2026-12-18 | P11-4 | Added per-finding rule and asset source coverage with blind spots; ruff clean, 224 tests pass | feat(correlation): report source blind spots |
 | 2026-12-18 | P11-3 | Added 13 scenarios, threshold boundaries, confirmation guard and shuffled replay; ruff clean, 223 tests pass | test(correlation): cover scenario and score boundaries |
