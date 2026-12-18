@@ -45,3 +45,31 @@ def test_sanitized_real_nmap_export_counts_and_fields():
     }
     assert result.errors == []
     assert result.findings == []
+
+
+def test_sanitized_local_nmap_open_services():
+    path = REAL_NMAP.with_name("nmap_local.xml")
+    raw = path.read_bytes()
+    text = raw.decode("utf-8").casefold()
+    assert all(
+        marker not in text
+        for marker in ("d:\\nmap", "c:\\users", "\\users\\", "/users/", "/home/", "xml-stylesheet")
+    )
+    root = ElementTree.fromstring(raw, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    assert len(root.findall("host")) == 1
+    ports = root.findall("./host/ports/port")
+    assert [port.get("portid") for port in ports] == ["135", "445", "2179", "5432"]
+    assert [port.find("state").get("state") for port in ports] == ["open"] * 4
+    assert [port.find("service").get("name") for port in ports] == [
+        "msrpc", "microsoft-ds", "vmrdp", "postgresql"
+    ]
+    assert ports[0].find("service").get("product") == "Microsoft Windows RPC"
+    assert ports[3].find("service").get("product") == "PostgreSQL DB"
+    result = parse_nmap_xml(raw, path.name, "AST-real-sample")
+    assert result.status == ImportStatus.OK
+    assert result.counts == {
+        "hosts": 1, "ports_seen": 4, "records_seen": 4,
+        "findings": 4, "evidence": 4, "skipped": 0,
+    }
+    assert result.errors == []
+    assert "PostgreSQL DB" in result.findings[3].description

@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): add ATT&CK technique search and coverage UI | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 11 | Phase: 11 Red-to-Blue | Last green commit: fix(pentest): validate nmap with open services | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Cloud memory check and remaining human verification; continue in parallel.
+**P11-1** — Configure and validate correlation scoring. Gate B remains human-only and parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -88,6 +88,7 @@ Day: 10 | Phase: 10 MITRE | Last green commit: feat(mitre): add ATT&CK technique
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
 |---|---|---|---|
+| 2026-12-18 | Real Nmap services | Sanitized local export: 1 host, 4 open ports and 4 exposure findings; no product versions supplied or parser errors. Ruff clean, 195 tests pass | fix(pentest): validate nmap with open services |
 | 2026-12-18 | P10-4 | Added tactic-grouped coverage table, searchable technique detail, and links to imported findings/alerts by evidence ID; ruff clean and 194 tests pass | feat(mitre): add ATT&CK technique search and coverage UI |
 | 2026-12-18 | P10-3 | Added rule/import evidence coverage service; demo data measures 7 covered, 0 not covered, 699 not applicable of 706 | feat(mitre): compute evidence-based coverage |
 | 2026-12-18 | P10-2 | Added cached strict schema/service; all rule and reviewed class references resolve; typed subset load peaks below 8 MiB | feat(mitre): validate cached ATT&CK mappings |
