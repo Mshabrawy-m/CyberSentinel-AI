@@ -28,7 +28,8 @@ Layers: UI → services → engines (pentest/soc) → intelligence/AI → reposi
 
 ## 3. Skills in this repo (use them)
 - `.claude/skills/developing-with-streamlit` (official `streamlit/agent-skills`; install per STATUS task P1-8) — read before writing any Streamlit page, theme, layout, caching, or testing code.
-- `.claude/skills/frontend-design` — read before UI/visual decisions; apply its principles through Streamlit theme + CSS (it targets HTML/React, so translate). Then follow `docs/DESIGN_GUIDE.md`, which wins on conflict.
+- `.claude/skills/frontend-design` — read before UI/visual decisions; translate its principles through Streamlit theme + CSS. `docs/DESIGN_GUIDE.md` ALWAYS wins.
+- Use UI UX Pro Max only for checklists and domain searches (`--domain ux`, `--domain chart`): accessibility, resilient text, chips/badges, tables, and dashboards. Never run `--design-system` or adopt its palette, style, or font recommendations; it targets landing pages/React/Tailwind, not Streamlit. The palette and no-emoji/no-gradient/no-glass rules in `docs/DESIGN_GUIDE.md` are fixed.
 
 ## 4. UI rule of thumb
 Must look hand-designed by a person who uses SOC tools daily, not AI-generated. Follow `docs/DESIGN_GUIDE.md` strictly (no emoji, no gradients, no neon "hacker" look, no identical card grids, real analyst-voice copy).
