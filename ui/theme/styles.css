@@ -68,6 +68,18 @@ kbd,
 samp {
   font-family: var(--cs-font-mono);
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+[data-testid="stDataFrame"] [role="gridcell"],
+[data-testid="stDataFrame"] [role="columnheader"],
+[data-testid="stTable"] th,
+[data-testid="stTable"] td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 hr {
@@ -96,4 +108,15 @@ hr {
 [class*="st-key-provenance-ai-"] [data-testid="stMarkdownContainer"] {
   border-left: 2px dashed var(--cs-border);
   padding-left: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
