@@ -60,6 +60,13 @@ class AgentRunStatus(StrEnum):
     FAILED = "failed"
 
 
+class AgentReviewStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    EDITED = "edited"
+    REJECTED = "rejected"
+
+
 class ImportStatus(StrEnum):
     OK = "ok"
     PARTIAL = "partial"

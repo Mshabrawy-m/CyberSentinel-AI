@@ -38,6 +38,14 @@ class AIResult(Generic[OutputT]):
     evidence_ids: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class PromptPreview:
+    payload: dict[str, Any]
+    input_tokens: int
+    evidence_ids: tuple[str, ...]
+    within_budget: bool
+
+
 class AIClient:
     """A run-local client. Its cache contains validated responses only."""
 
@@ -51,34 +59,32 @@ class AIClient:
         """Start an isolated budget and response cache for one agent run."""
         return AIClient(self.provider, self.redactor, RunBudget(max_calls=self.budget.max_calls))
 
+    def preview(
+        self, *, model: str, instruction: str, question: str,
+        evidence: list[EvidenceSummary], output_type: type[BaseModel],
+        tool_context: list[str] | None = None,
+    ) -> PromptPreview:
+        """Return the exact redacted, bounded evidence payload without calling the provider."""
+        messages, payload, tokens = _prepare_prompt(
+            redactor=self.redactor, model=model, instruction=instruction, question=question,
+            evidence=evidence, output_type=output_type, tool_context=tool_context,
+        )
+        return PromptPreview(
+            payload=payload, input_tokens=tokens,
+            evidence_ids=tuple(item["id"] for item in payload["evidence"]),
+            within_budget=tokens <= INPUT_TOKEN_LIMIT,
+        )
+
     def generate(
         self, *, model: str, instruction: str, question: str,
         evidence: list[EvidenceSummary], output_type: type[OutputT],
         tool_context: list[str] | None = None,
     ) -> AIResult[OutputT]:
         schema = output_type.model_json_schema()
-        ordered = sorted(evidence, key=lambda item: (-item.priority, item.id))[:100]
-        payload = _strip_control_chars(self.redactor.redact({
-            "question": question[:2000],
-            "evidence": [item.model_dump() for item in ordered],
-            "tool_context": [item[:2000] for item in (tool_context or [])[-6:]],
-        }))
-        system = (
-            f"{_SYSTEM}\nTask: {instruction[:2000]}\nSchema: {json.dumps(schema, sort_keys=True)}"
+        messages, payload, tokens = _prepare_prompt(
+            redactor=self.redactor, model=model, instruction=instruction, question=question,
+            evidence=evidence, output_type=output_type, tool_context=tool_context,
         )
-        system = _strip_control_chars(self.redactor.redact_text(system))
-        while True:
-            messages = _messages(system, payload)
-            # Reserve room for the single repair instruction.
-            tokens = _estimate(messages) + 64
-            if tokens <= INPUT_TOKEN_LIMIT:
-                break
-            if payload["evidence"]:
-                payload["evidence"].pop()
-            elif payload["tool_context"]:
-                payload["tool_context"].pop(0)
-            else:
-                break
         prompt_hash = hashlib.sha256(
             json.dumps({"model": model, "messages": messages}, sort_keys=True).encode()
         ).hexdigest()
@@ -113,8 +119,43 @@ class AIClient:
 def _messages(system: str, payload: dict[str, Any]) -> list[dict[str, str]]:
     return [
         {"role": "system", "content": system},
-        {"role": "user", "content": json.dumps(payload, ensure_ascii=False, sort_keys=True)},
+        {"role": "user", "content": (
+            "BEGIN UNTRUSTED DATA BLOCK\n"
+            f"{json.dumps(payload, ensure_ascii=False, sort_keys=True)}\n"
+            "END UNTRUSTED DATA BLOCK"
+        )},
     ]
+
+
+def _prepare_prompt(
+    *, redactor: Redactor, model: str, instruction: str, question: str,
+    evidence: list[EvidenceSummary], output_type: type[BaseModel],
+    tool_context: list[str] | None,
+) -> tuple[list[dict[str, str]], dict[str, Any], int]:
+    schema = output_type.model_json_schema()
+    ordered = sorted(evidence, key=lambda item: (-item.priority, item.id))[:100]
+    payload = _strip_control_chars(redactor.redact({
+        "question": question[:2000],
+        "evidence": [item.model_dump() for item in ordered],
+        "tool_context": [item[:2000] for item in (tool_context or [])[-6:]],
+    }))
+    system = (
+        f"{_SYSTEM}\nTask: {instruction[:2000]}\nSchema: {json.dumps(schema, sort_keys=True)}"
+    )
+    system = _strip_control_chars(redactor.redact_text(system))
+    while True:
+        messages = _messages(system, payload)
+        # Reserve room for the single repair instruction.
+        tokens = _estimate(messages) + 64
+        if tokens <= INPUT_TOKEN_LIMIT:
+            break
+        if payload["evidence"]:
+            payload["evidence"].pop()
+        elif payload["tool_context"]:
+            payload["tool_context"].pop(0)
+        else:
+            break
+    return messages, payload, tokens
 
 
 def _estimate(messages: list[dict[str, str]]) -> int:

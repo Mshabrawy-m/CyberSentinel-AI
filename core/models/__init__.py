@@ -18,6 +18,7 @@ from core.models.entities import (
     SecurityEvent,
 )
 from core.models.enums import (
+    AgentReviewStatus,
     AgentRunStatus,
     AlertStatus,
     CorrelationState,
@@ -34,6 +35,7 @@ from core.models.enums import (
 
 __all__ = [
     "AgentRun",
+    "AgentReviewStatus",
     "AgentRunStatus",
     "Alert",
     "AlertStatus",

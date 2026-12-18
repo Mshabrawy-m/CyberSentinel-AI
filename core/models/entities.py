@@ -16,6 +16,7 @@ from pydantic import (
 
 from core.models.common import StrictIP, ensure_utc, utc_now
 from core.models.enums import (
+    AgentReviewStatus,
     AgentRunStatus,
     AlertStatus,
     CorrelationState,
@@ -269,9 +270,18 @@ class Correlation(StrictModel):
 class AgentRun(StrictModel):
     id: NonEmptyString
     agent_name: NonEmptyString
+    agent_type: NonEmptyString = "base"
     status: AgentRunStatus = Field(strict=False)
     input_ref: NonEmptyString
+    target_id: NonEmptyString | None = None
+    evidence_ids: list[NonEmptyString] = Field(default_factory=list)
+    correlation_state: CorrelationState | None = Field(default=None, strict=False)
     output: str | None = None
+    review_status: AgentReviewStatus = Field(default=AgentReviewStatus.PENDING, strict=False)
+    reviewed_output: str | None = None
+    reviewed_by: NonEmptyString | None = None
+    review_note: str | None = Field(default=None, max_length=1000)
+    reviewed_at: datetime | None = None
     input_hash: Sha256Hex | None = None
     tool_calls: list[NonEmptyString] = Field(default_factory=list, max_length=6)
     model_name: str = ""
@@ -285,6 +295,22 @@ class AgentRun(StrictModel):
     @classmethod
     def created_at_must_be_utc(cls, value: datetime) -> datetime:
         return ensure_utc(value)
+
+    @field_validator("reviewed_at")
+    @classmethod
+    def reviewed_at_must_be_utc(cls, value: datetime | None) -> datetime | None:
+        return ensure_utc(value) if value is not None else None
+
+    @model_validator(mode="after")
+    def review_fields_match_status(self) -> "AgentRun":
+        if self.review_status == AgentReviewStatus.PENDING:
+            if any((self.reviewed_output, self.reviewed_by, self.review_note, self.reviewed_at)):
+                raise ValueError("pending agent output cannot contain review details")
+        elif not all((self.reviewed_by, self.review_note, self.reviewed_at)):
+            raise ValueError("reviewed agent output requires reviewer, note, and timestamp")
+        if self.review_status == AgentReviewStatus.EDITED and not self.reviewed_output:
+            raise ValueError("edited agent output requires reviewed_output")
+        return self
 
 
 class AuditLog(StrictModel):
