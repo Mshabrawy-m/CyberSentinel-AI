@@ -3,6 +3,7 @@
 import streamlit as st
 from pydantic import BaseModel
 
+from core.redaction import Redactor
 from core.repositories.in_memory import InMemoryRepository
 
 
@@ -22,3 +23,11 @@ def session_value(key: str, default: object = None) -> object:
 def set_session_value(key: str, value: object) -> None:
     """Write a per-session value through the session-state adapter."""
     st.session_state[key] = value
+
+
+def session_redactor() -> Redactor:
+    """Keep the reversible map in this user's session only."""
+    key = "security.redactor"
+    if key not in st.session_state:
+        st.session_state[key] = Redactor()
+    return st.session_state[key]
