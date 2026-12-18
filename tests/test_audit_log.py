@@ -26,6 +26,40 @@ def test_csv_export_prefixes_formula_cells_and_preserves_plain_values():
     ]
     rows = list(csv.reader(StringIO(audit_csv(entries).decode("utf-8"))))
     assert rows[1][1:4] == ["'=cmd", "'@run", "'-entity"]
+    assert rows[0][4] == "integrity_status"
+    assert rows[1][4] == "Local"
+
+
+def test_audit_csv_marks_imported_rows_unverified():
+    entry = AuditLog(
+        id="AUD-imported1",
+        actor="analyst",
+        action="create_project",
+        imported=True,
+        verified=False,
+        timestamp=datetime(2026, 12, 17, tzinfo=UTC),
+    )
+    rows = list(csv.reader(StringIO(audit_csv([entry]).decode("utf-8"))))
+    assert rows[1][4] == "Imported - unverified"
+
+
+def test_audit_page_labels_imported_entries_unverified():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    repository = InMemoryRepository(AuditLog)
+    repository.save(
+        AuditLog(
+            id="AUD-imported2",
+            actor="analyst",
+            action="create_project",
+            imported=True,
+            verified=False,
+            timestamp=datetime(2026, 12, 17, tzinfo=UTC),
+        )
+    )
+    app.session_state["core.repository.core.models.entities.AuditLog"] = repository
+    app.switch_page("ui/pages/audit_log.py").run(timeout=10)
+    assert not app.exception
+    assert any("Imported - unverified" in item.value for item in app.caption)
 
 
 def test_soc_import_is_audited_with_source_and_result_counts():

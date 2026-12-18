@@ -321,6 +321,14 @@ class AuditLog(StrictModel):
     timestamp: datetime = Field(default_factory=utc_now)
     entity_id: NonEmptyString | None = None
     details: dict[str, str] = Field(default_factory=dict)
+    imported: bool = False
+    verified: bool = False
+
+    @property
+    def integrity_status(self) -> str:
+        if self.imported and not self.verified:
+            return "Imported - unverified"
+        return "Verified" if self.verified else "Local"
 
     @field_validator("timestamp")
     @classmethod

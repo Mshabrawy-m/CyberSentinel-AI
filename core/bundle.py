@@ -187,6 +187,14 @@ class ProjectBundleService:
         project_id = data.project.id
         if self._repos.projects.get(project_id) is not None:
             raise BundleError(f"Project {project_id} already exists in this session.")
+        data = data.model_copy(
+            update={
+                "audit": [
+                    record.model_copy(update={"imported": True, "verified": False})
+                    for record in data.audit
+                ]
+            }
+        )
 
         target_repositories = (
             (self._repos.assets, data.assets),

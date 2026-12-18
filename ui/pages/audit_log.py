@@ -62,6 +62,7 @@ if filtered:
                     "actor": entry.actor,
                     "action": entry.action,
                     "entity ID": entry.entity_id or "—",
+                    "integrity": entry.integrity_status,
                     "details": "; ".join(
                         f"{key}: {value}" for key, value in sorted(entry.details.items())
                     ),
@@ -69,9 +70,14 @@ if filtered:
                 for entry in filtered
             ]
         ),
-        alt="Immutable audit history filtered by actor, action, entity, and date",
+        alt="Audit history filtered by actor, action, entity, and date",
         key="audit-log-table",
     )
+    if any(entry.imported and not entry.verified for entry in filtered):
+        st.caption(
+            "Imported - unverified entries came from a bundle; "
+            "its hash does not prove authenticity."
+        )
     st.download_button(
         "Export filtered audit CSV",
         data=audit_csv(filtered),

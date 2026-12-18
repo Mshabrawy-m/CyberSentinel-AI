@@ -159,6 +159,24 @@ def test_optional_event_export_round_trips_events():
     assert [event.id for event in destination.events.list()] == ["EVT-bundle01"]
 
 
+def test_rehashed_bundle_audit_rows_are_accepted_but_marked_unverified():
+    source = make_repositories()
+    project = seed_bundle_data(source)
+    payload = json.loads(ProjectBundleService(source).export_bundle(project.id))
+    payload["audit"][0]["actor"] = "edited analyst"
+    raw = _rehash(payload)
+
+    destination = make_repositories()
+    imported = ProjectBundleService(destination).import_bundle(raw)
+    stored = destination.audit.get("AUD-bundle01")
+
+    assert imported.audit[0].actor == "edited analyst"
+    assert stored is not None
+    assert stored.imported is True
+    assert stored.verified is False
+    assert stored.integrity_status == "Imported - unverified"
+
+
 @pytest.mark.parametrize(
     ("case", "error"),
     [
