@@ -192,7 +192,22 @@ class ProjectBundleService:
                 "audit": [
                     record.model_copy(update={"imported": True, "verified": False})
                     for record in data.audit
-                ]
+                ],
+                "correlations": [
+                    record.model_copy(
+                        update={
+                            "state": CorrelationState.CORROBORATED,
+                            "analyst_approved": False,
+                            "not_proven": [
+                                *record.not_proven,
+                                "Imported approval was unverified; confirmation was not preserved.",
+                            ],
+                        }
+                    )
+                    if record.state == CorrelationState.CONFIRMED
+                    else record
+                    for record in data.correlations
+                ],
             }
         )
 
@@ -303,7 +318,7 @@ def _normalize_json_values(payload: dict[str, Any]) -> dict[str, Any]:
     }
     ip_fields = {"ips", "tester_ips"}
 
-    def visit(value: Any) -> Any:
+    def visit(value: Any, *, in_group_key: bool = False) -> Any:
         if isinstance(value, dict):
             result: dict[str, Any] = {}
             for key, item in value.items():
@@ -311,15 +326,17 @@ def _normalize_json_values(payload: dict[str, Any]) -> dict[str, Any]:
                     result[key] = datetime.fromisoformat(item.replace("Z", "+00:00"))
                 elif key in ip_fields and isinstance(item, list):
                     result[key] = [ipaddress.ip_address(address) for address in item]
-                elif key in {"src_ip", "dest_ip"} and isinstance(item, str):
+                elif key in {"src_ip", "dest_ip"} and isinstance(item, str) and not in_group_key:
                     result[key] = ipaddress.ip_address(item)
                 elif key == "tags" and isinstance(item, list):
                     result[key] = set(item)
+                elif key == "group_key" and isinstance(item, dict):
+                    result[key] = visit(item, in_group_key=True)
                 else:
-                    result[key] = visit(item)
+                    result[key] = visit(item, in_group_key=in_group_key)
             return result
         if isinstance(value, list):
-            return [visit(item) for item in value]
+            return [visit(item, in_group_key=in_group_key) for item in value]
         return value
 
     return visit(normalized)

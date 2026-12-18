@@ -159,22 +159,56 @@ def test_optional_event_export_round_trips_events():
     assert [event.id for event in destination.events.list()] == ["EVT-bundle01"]
 
 
-def test_rehashed_bundle_audit_rows_are_accepted_but_marked_unverified():
+def test_rehashed_approval_is_accepted_but_unverified_and_not_confirmed():
     source = make_repositories()
     project = seed_bundle_data(source)
+    correlation = source.correlations.get("COR-bundle01")
+    assert correlation is not None
+    source.correlations.save(
+        correlation.model_copy(
+            update={
+                "state": CorrelationState.CONFIRMED,
+                "score": 80,
+                "score_breakdown": CorrelationScore(
+                    time=20,
+                    indicators=25,
+                    pattern=15,
+                    independent_sources=20,
+                    penalty=0,
+                ),
+                "direct_indicator": True,
+                "analyst_approved": True,
+            }
+        )
+    )
+    source.audit.save(
+        AuditLog(
+            id="AUD-bundle01",
+            action="correlation_approved",
+            actor="analyst",
+            entity_id=correlation.id,
+            details={"note": "Original local approval."},
+        )
+    )
     payload = json.loads(ProjectBundleService(source).export_bundle(project.id))
     payload["audit"][0]["actor"] = "edited analyst"
+    payload["audit"][0]["details"]["note"] = "Forged approval."
     raw = _rehash(payload)
 
     destination = make_repositories()
     imported = ProjectBundleService(destination).import_bundle(raw)
     stored = destination.audit.get("AUD-bundle01")
+    imported_correlation = destination.correlations.get(correlation.id)
 
     assert imported.audit[0].actor == "edited analyst"
     assert stored is not None
     assert stored.imported is True
     assert stored.verified is False
     assert stored.integrity_status == "Imported - unverified"
+    assert imported_correlation is not None
+    assert imported_correlation.state == CorrelationState.CORROBORATED
+    assert imported_correlation.analyst_approved is False
+    assert any("unverified" in note for note in imported_correlation.not_proven)
 
 
 @pytest.mark.parametrize(
@@ -243,7 +277,7 @@ def _all_repositories(repositories: BundleRepositories) -> tuple[object, ...]:
     )
 
 
-def test_bundle_preserves_scan_time_and_requires_current_approval_audit():
+def test_bundle_requires_local_approval_for_imported_confirmation():
     source = make_repositories()
     project = seed_bundle_data(source)
     finding = source.findings.list()[0]
@@ -271,5 +305,6 @@ def test_bundle_preserves_scan_time_and_requires_current_approval_audit():
     destination = make_repositories()
     imported = ProjectBundleService(destination).import_bundle(raw)
     assert imported.findings[0].scan_at == scan_at
-    assert imported.correlations[0].state == CorrelationState.CONFIRMED
+    assert imported.correlations[0].state == CorrelationState.CORROBORATED
+    assert imported.correlations[0].analyst_approved is False
     assert imported.events[0].id == event.id
