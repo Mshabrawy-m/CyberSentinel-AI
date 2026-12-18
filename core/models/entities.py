@@ -105,6 +105,7 @@ class Finding(StrictModel):
     asset_id: NonEmptyString
     title: NonEmptyString
     description: str = ""
+    solution: str | None = None
     kind: FindingKind = Field(strict=False)
     source: NonEmptyString
     severity: Severity = Field(strict=False)
