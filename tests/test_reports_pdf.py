@@ -18,10 +18,15 @@ def test_demo_pdf_contains_report_sections_and_limitations():
     report = build_report(**_demo_inputs())
     text = _extract_text(render_pdf(report))
 
+    assert report.cover.project in text
+    assert report.report_id in text
+    assert "Page 1" in text
     for required in (
         "Cover",
         "Summary",
         "Findings by priority",
+        "Vulnerabilities",
+        "Exposures",
         "Detections and alert groups",
         "Incidents",
         "Red-to-Blue results",
@@ -36,7 +41,6 @@ def test_demo_pdf_contains_report_sections_and_limitations():
         "AI-generated · reviewed by reviewer-1 on 2026-12-18",
     ):
         assert required in text
-    assert "report_id" not in text
 
 
 def test_pdf_escapes_hostile_markup_and_wraps_unicode_long_tokens():

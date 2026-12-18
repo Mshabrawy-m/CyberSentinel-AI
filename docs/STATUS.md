@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 14 hardening | Last green code commit: 983b2f0 (Ruff clean; 266 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 14 hardening | Last green code commit: P13-3 reports (Ruff clean; 278 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P13-1** — Define the report data model, then complete PDF and CSV/JSON exports (P13-2/P13-3).
+**P13-5** — Write the evaluation chapter with metrics and Wazuh/Splunk comparison.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -84,19 +84,22 @@ Day: 12 | Phase: 14 hardening | Last green code commit: 983b2f0 (Ruff clean; 266
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32) — HUMAN VERIFICATION REQUIRED.** Verify the AI workflow before creating `gate-e`; splitting into agents 4–7 is stretch-only.
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
-- [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
+- [x] P13-1 report data model · [x] P13-2 PDF (reportlab) · [x] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
 - [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
 
 ### Phase 14 — Hardening backlog (requested order)
 - [x] M02 — Overview dashboard: exact project KPIs, readiness, recent 10 audit entries, blind spots, empty state, and count tests.
 - [x] FLOW-01 — One-session demo AppTest through detection, grouping, incident, correlation approve/revoke, FakeProvider, report gating, and bundle round-trip.
 - [x] M01 — Two-session AppTest proves project and asset data stay isolated.
-- [ ] P13-1..P13-3 — Report data model, PDF, and CSV/JSON exports.
+- [x] P13-1..P13-3 — Report data model, PDF, and CSV/JSON exports.
 - [x] P13-4 — Security review and mitigation for imported, unauthenticated approvals.
 - [ ] P13-5..P13-8 — Evaluation chapter; full regression/resource test; Cloud acceptance; demo rehearsal/video.
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | P13-3 | Added Full/Share-safe JSON, PDF, and per-table CSV downloads; 278 fast tests passed, Ruff clean; demo PDF 0.163 s / 174,443 bytes | feat(reports): add safe exports and page |
+| 2026-12-18 | P13-2 | Added escaped in-memory ReportLab PDFs and text-extraction tests; pypdf is dev-only | cdcc81d |
+| 2026-12-18 | P13-1 | Added deterministic report model, AI review labels, solution-based recommendations, and capped tables | bbd34b6 |
 | 2026-12-18 | SEC-01 / FLOW-01 | Imported confirmations are downgraded until locally approved; full demo flow exposed and regression-tested bundle IP normalization; Ruff clean, 266 fast tests pass; CI 50390503072 passed | 983b2f0 |
 | 2026-12-18 | M01 | Added two-AppTest-session project/asset isolation regression | 59605c2 |
 | 2026-12-18 | M02 | Added exact-count Overview dashboard, readiness, recent audit, blind spots, empty state, and rendered count test | ef72d62 |

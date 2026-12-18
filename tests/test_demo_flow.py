@@ -179,7 +179,7 @@ def test_demo_flow_detection_incident_correlation_agent_report_and_bundle():
         assert run.status.value == "completed"
         app.switch_page("ui/pages/reports.py").run(timeout=10)
         assert any(
-            "No accepted or edited AI section" in item.value for item in app.caption
+            "pending review - not included" in item.value for item in app.caption
         )
         app.switch_page("ui/pages/ai_agents.py").run(timeout=10)
         app.text_input(key=f"review-note-{run.id}").set_value("Reviewed the synthetic output.")

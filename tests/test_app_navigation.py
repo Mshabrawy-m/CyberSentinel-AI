@@ -78,9 +78,8 @@ PAGES = [
     (
         "ui/pages/reports.py",
         "Reports",
-        "Prepare traceable exports from deterministic project evidence.",
-        "No accepted or edited AI section is available for report inclusion. "
-        "Review an agent output first.",
+        "Prepare traceable PDF, JSON, and table-level CSV exports from project evidence.",
+        "No projects are available. Create or import a project before generating a report.",
     ),
     (
         "ui/pages/settings.py",

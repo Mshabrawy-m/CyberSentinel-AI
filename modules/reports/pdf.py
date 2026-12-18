@@ -197,10 +197,10 @@ def _build_story(report: ReportDocument, table_width: float) -> list[object]:
 
     if report.findings:
         story.append(_section_heading("Findings by priority", styles["section"]))
-        story.append(_findings_table(
-            "Vulnerabilities", report.findings.vulnerabilities, table_width, styles
-        ))
-        story.append(_findings_table("Exposures", report.findings.exposures, table_width, styles))
+        story.append(_section_heading("Vulnerabilities", styles["body"]))
+        story.append(_findings_table(report.findings.vulnerabilities, table_width, styles))
+        story.append(_section_heading("Exposures", styles["body"]))
+        story.append(_findings_table(report.findings.exposures, table_width, styles))
 
     if report.detections:
         story.append(_section_heading("Detections and alert groups", styles["section"]))
@@ -255,7 +255,7 @@ def _build_story(report: ReportDocument, table_width: float) -> list[object]:
         story.append(_capped_table(
             ("Technique", "Name", "Status", "Rule / finding / alert IDs"),
             report.mitre_coverage.rows,
-            (0.14, 0.30, 0.17, 0.53),
+            (0.14, 0.28, 0.17, 0.41),
             table_width,
             styles,
             mono_columns={0, 3},
@@ -314,7 +314,6 @@ def _build_story(report: ReportDocument, table_width: float) -> list[object]:
 
 
 def _findings_table(
-    title: str,
     rows: CappedRows[ReportFinding],
     width: float,
     styles: dict[str, ParagraphStyle],

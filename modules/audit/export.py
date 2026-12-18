@@ -6,7 +6,7 @@ import json
 
 from core.models import AuditLog
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 
 
 def safe_csv_cell(value: object) -> str:

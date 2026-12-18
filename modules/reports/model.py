@@ -556,6 +556,11 @@ def build_report(
         ),
         ai_sections=ai_reports if "ai_sections" in selected_sections else None,
     )
+    return with_report_id(report)
+
+
+def with_report_id(report: ReportDocument) -> ReportDocument:
+    """Recompute the content identifier after a report transformation."""
     return report.model_copy(update={"report_id": _content_hash(report)})
 
 

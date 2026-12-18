@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from core.ids import content_hash, event_dedup_key, id_from_hash
 from core.models import LogSourceType, SecurityEvent
+from modules.audit.export import safe_csv_cell
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_LOG_ROWS = 100_000
@@ -52,7 +53,7 @@ class InvalidRowCollector:
         safe_reason = clean_text(reason)[:200] or "Invalid row"
         self._reasons[safe_reason] += 1
         self._skipped += 1
-        self._writer.writerow([line_number, safe_reason])
+        self._writer.writerow([line_number, safe_csv_cell(safe_reason)])
         if len(self._examples) < 50:
             self._examples.append(
                 InvalidRowExample(

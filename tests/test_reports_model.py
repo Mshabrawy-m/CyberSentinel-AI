@@ -180,7 +180,10 @@ def _analyst_json():
             "summary": "A synthetic finding was observed.",
             "likely_impact": "Impact is not established.",
             "evidence_ids": [EVIDENCE_ID],
-            "known": ["A finding was imported."],
+            "known": [
+                "User=synthetic-user; contact synthetic-user@example.test; "
+                "token=syntheticToken1234567890 was in synthetic data."
+            ],
             "unknown": ["Whether it was exploited."],
             "not_proven": ["Successful exploitation."],
             "recommended_checks": ["Review the affected endpoint."],
