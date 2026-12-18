@@ -8,7 +8,7 @@ from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from core.ids import stable_id
 from core.models import (
@@ -17,6 +17,7 @@ from core.models import (
     Asset,
     AuditLog,
     Correlation,
+    CorrelationState,
     Finding,
     Incident,
     Project,
@@ -51,6 +52,25 @@ class BundleData(BaseModel):
     agent_runs: list[AgentRun] = Field(default_factory=list)
     audit: list[AuditLog] = Field(default_factory=list)
     events: list[SecurityEvent] | None = None
+
+    @model_validator(mode="after")
+    def confirmed_correlations_have_audit(self) -> "BundleData":
+        decisions: dict[str, list[AuditLog]] = {}
+        for entry in self.audit:
+            if entry.action in {"correlation_approved", "correlation_approval_revoked"}:
+                decisions.setdefault(entry.entity_id or "", []).append(entry)
+        for result in self.correlations:
+            if result.state != CorrelationState.CONFIRMED:
+                continue
+            history = sorted(
+                decisions.get(result.id, []), key=lambda entry: (entry.timestamp, entry.id)
+            )
+            if (
+                not history or history[-1].action != "correlation_approved"
+                or not history[-1].details.get("note", "").strip()
+            ):
+                raise ValueError("Confirmed correlations require a current audited approval.")
+        return self
 
     @property
     def record_count(self) -> int:
@@ -112,11 +132,10 @@ class ProjectBundleService:
             record for record in self._repos.findings.list() if record.asset_id in asset_ids
         ]
         finding_ids = {record.id for record in findings}
-        asset_ips = {str(address) for record in assets for address in record.ips}
         events = [
             record
             for record in self._repos.events.list()
-            if str(record.src_ip) in asset_ips or str(record.dest_ip) in asset_ips
+            if (record.project_id == project_id and record.asset_id in asset_ids)
         ]
         event_ids = {record.id for record in events}
         alerts = [
@@ -271,7 +290,9 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _normalize_json_values(payload: dict[str, Any]) -> dict[str, Any]:
     """Convert JSON strings to the domain's explicit strict Python boundary types."""
     normalized = deepcopy(payload)
-    datetime_fields = {"created_at", "timestamp", "ts", "original_ts", "window_start", "window_end"}
+    datetime_fields = {
+        "created_at", "timestamp", "ts", "original_ts", "window_start", "window_end", "scan_at"
+    }
     ip_fields = {"ips", "tester_ips"}
 
     def visit(value: Any) -> Any:

@@ -5,6 +5,9 @@ from collections.abc import Callable
 
 import streamlit as st
 
+from core.models import CorrelationState
+from ui.theme.tokens import CORRELATION_STATE_COLORS
+
 _CSS_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -40,6 +43,17 @@ def empty_state(message: str) -> None:
     """Render one concise next-step message in a quiet bordered region."""
     with st.container(border=True):
         st.caption(message)
+
+
+def correlation_chip(state: CorrelationState) -> None:
+    """Render a state label using the design guide's evidence colors."""
+    color = CORRELATION_STATE_COLORS[state]
+    label = state.value.replace("_", " ").capitalize()
+    st.markdown(
+        f'<span style="border-left:4px solid {color};background:{color}22;'
+        f'color:#1E2127;padding:3px 8px;border-radius:4px">{label}</span>',
+        unsafe_allow_html=True,
+    )
 
 
 def provenance_label(

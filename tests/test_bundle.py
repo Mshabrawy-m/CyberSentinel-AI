@@ -19,6 +19,7 @@ from core.models import (
     AuditLog,
     Correlation,
     CorrelationScore,
+    CorrelationState,
     Finding,
     Incident,
     Project,
@@ -66,6 +67,8 @@ def seed_bundle_data(repositories: BundleRepositories) -> Project:
     )
     event = SecurityEvent(
         id="EVT-bundle01",
+        project_id=project.id,
+        asset_id=asset.id,
         ts=datetime(2026, 1, 1, tzinfo=timezone.utc),
         src_ip="198.51.100.20",
         dest_ip="192.0.2.55",
@@ -220,3 +223,35 @@ def _all_repositories(repositories: BundleRepositories) -> tuple[object, ...]:
         repositories.audit,
         repositories.events,
     )
+
+
+def test_bundle_preserves_scan_time_and_requires_current_approval_audit():
+    source = make_repositories()
+    project = seed_bundle_data(source)
+    finding = source.findings.list()[0]
+    scan_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    source.findings.save(finding.model_copy(update={"scan_at": scan_at}))
+    result = source.correlations.list()[0]
+    source.correlations.save(result.model_copy(update={
+        "state": CorrelationState.CONFIRMED, "score": 80, "direct_indicator": True,
+        "analyst_approved": True, "score_breakdown": CorrelationScore(
+            time=20, indicators=25, pattern=15, independent_sources=20, penalty=0,
+        ),
+    }))
+    event = source.events.list()[0]
+    source.events.save(event.model_copy(update={
+        "project_id": project.id, "asset_id": finding.asset_id, "dest_ip": None,
+    }))
+    service = ProjectBundleService(source)
+    with pytest.raises(BundleError, match="audited approval"):
+        service.import_bundle(service.export_bundle(project.id))
+    source.audit.save(AuditLog(
+        id="AUD-approval1", action="correlation_approved", actor="analyst",
+        entity_id=result.id, details={"note": "Reviewed direct evidence."},
+    ))
+    raw = service.export_bundle(project.id, include_events=True)
+    destination = make_repositories()
+    imported = ProjectBundleService(destination).import_bundle(raw)
+    assert imported.findings[0].scan_at == scan_at
+    assert imported.correlations[0].state == CorrelationState.CONFIRMED
+    assert imported.events[0].id == event.id

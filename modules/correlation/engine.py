@@ -91,19 +91,20 @@ class CorrelationEngine:
             if alert.asset_id == finding.asset_id and alert.rule_id in rules
             for event_id in alert.event_ids
         }
-        path = _finding_path(finding.uri)
+        paths = _finding_paths(finding.uri)
         uri_match = (
-            eligible["uri"].fillna("").eq(path) if path else pd.Series(False, index=eligible.index)
+            eligible["uri"].fillna("").isin(paths)
+            if paths else pd.Series(False, index=eligible.index)
         )
         pattern = eligible["id"].isin(alert_event_ids)
-        if path:
+        if paths:
             pattern &= uri_match
         pattern_sources = eligible.loc[pattern, "src_ip"].dropna().astype(str).unique()
         related = eligible.loc[
             pattern | uri_match | eligible["src_ip"].astype("string").isin(pattern_sources)
         ]
         related_pattern = pattern.loc[related.index]
-        related_uri = related["uri"].fillna("").eq(path) if path else related_pattern & False
+        related_uri = related["uri"].fillna("").isin(paths) if paths else related_pattern & False
         sources = set(related["source_type"].dropna().astype(str)) & {
             item.value for item in LogSourceType
         }
@@ -121,7 +122,7 @@ class CorrelationEngine:
             p.three_sources if len(sources) >= 3 else p.two_sources if len(sources) == 2
             else p.one_source if len(sources) == 1 else 0
         )
-        weak = count == 1 and not pattern_count or (count > 0 and not pattern_count and not path)
+        weak = count == 1 and not pattern_count or (count > 0 and not pattern_count and not paths)
         score = CorrelationScore(
             time=(p.in_window if count else 0) + (p.burst if burst else 0),
             indicators=(p.repeated_source if repeated_ip else 0)
@@ -136,6 +137,8 @@ class CorrelationEngine:
         total = max(0, score.total)
         direct = _has_direct_indicator(related, related_pattern, self.config.burst_minutes)
         ids = related["id"].astype(str).tolist()
+        finding_evidence = finding.evidence_ids[:1]
+        stored_events = ids[: EVENT_LIMIT - len(finding_evidence)]
         known = []
         if count:
             known.append(f"{count:,} related events fall inside the analysis window.")
@@ -150,14 +153,14 @@ class CorrelationEngine:
                 "version": self.config.version,
             }),
             finding_id=finding.id,
-            event_ids=ids[:EVENT_LIMIT],
+            event_ids=stored_events,
             state=classify_score(total, len(sources), self.config),
             score=total,
             score_breakdown=score,
             known=known,
             unknown=["Outcomes outside imported application and authentication logs are unknown."],
             not_proven=["Exploitation is not proven without direct evidence and analyst approval."],
-            evidence_ids=[*finding.evidence_ids, *ids[:EVENT_LIMIT]],
+            evidence_ids=[*finding_evidence, *stored_events],
             matched_event_count=count,
             independent_source_count=len(sources),
             direct_indicator=direct,
@@ -184,21 +187,25 @@ class CorrelationEngine:
             score_breakdown=CorrelationScore(
                 time=0, indicators=0, pattern=0, independent_sources=0, penalty=0
             ),
-            evidence_ids=list(finding.evidence_ids),
+            evidence_ids=list(finding.evidence_ids[:EVENT_LIMIT]),
             unknown=[reason],
             not_proven=["Exploitation is not proven."],
             component_reasons={"gate": reason},
         )
 
 
-def _finding_path(uri: str | None) -> str | None:
+def _finding_paths(uri: str | None) -> set[str]:
     if not uri:
-        return None
-    try:
-        path = urlsplit(uri).path
-    except ValueError:
-        return None
-    return path if path.startswith("/") and path != "/" else None
+        return set()
+    paths = set()
+    for value in uri.split(";"):
+        try:
+            path = urlsplit(value).path
+        except ValueError:
+            continue
+        if path.startswith("/") and path != "/":
+            paths.add(path)
+    return paths
 
 
 def _has_sequence(events: pd.DataFrame, pattern: pd.Series, minutes: int) -> bool:

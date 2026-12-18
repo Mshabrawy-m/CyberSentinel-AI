@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): report source blind spots | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): add review page | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P11-5** — Add the Red-to-Blue review page and evaluation notes. Gate B remains human-only and parallel.
+**GATE B (human steps)** — Cloud memory check and remaining human verification. Gate B stays human-only and parallel.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -63,6 +63,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): report s
   - [x] Nmap found and one authorized scan attempted; DNS resolution of `scanme.nmap.org` failed, zero hosts scanned, and no invalid/empty scan report was retained.
   - [x] Docker availability checked; Docker is unavailable, so the passive ZAP baseline was skipped.
   - [x] Sanitized real Nmap export parsed: 1 host, 4 ports, 4 service elements; all ports filtered, 0 findings, no errors. Regression asserts address, hostnames, ports, states, and service names.
+  - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
   - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
   - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
   - Gate B is not tagged; create `gate-b-candidate` only after push and green CI are confirmed.
@@ -75,7 +76,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): report s
 - [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [x] P10-4 technique search and evidence-linked detail UI (search by ID/name/tactic; 194 tests pass)
 - [ ] **GATE C (D24)** engines work with no LLM; tag `gate-c`
 ### Phase 11 — Red-to-Blue (D24–28)
-- [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [ ] P11-5 UI + known/unknown/not-proven view
+- [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [x] P11-5 UI + known/unknown/not-proven view
 - [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
 ### Phase 12 — AI (D28–32)
 - [ ] P12-1 redaction module · [ ] P12-2 Groq provider + structured output + retry/backoff · [ ] P12-3 BaseAgent + tool allowlist + limits · [ ] P12-4 Analyst agent · [ ] P12-5 SOC Investigator · [ ] P12-6 Reporter · [ ] P12-7 evidence-ID guard · [ ] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
@@ -87,6 +88,7 @@ Day: 11 | Phase: 11 Red-to-Blue | Last green commit: feat(correlation): report s
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | P11-5 | Added review page, audited decisions, scenario evaluation notes and bundle approval validation; ruff clean, 227 tests pass. Local HTTP check timed out | feat(correlation): add review page |
 | 2026-12-18 | P11-4 | Added per-finding rule and asset source coverage with blind spots; ruff clean, 224 tests pass | feat(correlation): report source blind spots |
 | 2026-12-18 | P11-3 | Added 13 scenarios, threshold boundaries, confirmation guard and shuffled replay; ruff clean, 223 tests pass | test(correlation): cover scenario and score boundaries |
 |---|---|---|---|

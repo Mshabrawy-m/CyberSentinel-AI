@@ -85,3 +85,29 @@ context constraints; validate each against a new independent sample before use.
 The dataset-v2 1.00 results are sanity checks on self-authored data, not
 accuracy claims. This holdout is also synthetic and small; neither result
 establishes real-world accuracy.
+
+## Correlation evaluation
+
+Scores are heuristics, not probabilities. These scenarios are self-authored
+fixtures that check the state transitions and evidence gates. They do not
+measure real-world accuracy. The attack-only case has no finding to correlate.
+
+| Scenario | Expected | Actual |
+|---|---|---|
+| Vulnerability and attack | corroborated | corroborated |
+| Vulnerability only | no_related_evidence | no_related_evidence |
+| Attack only | no finding | no finding |
+| Scanner noise only | no_related_evidence | no_related_evidence |
+| Wrong asset | no_related_evidence | no_related_evidence |
+| Wrong time | no_related_evidence | no_related_evidence |
+| Password spraying and unrelated finding | no_related_evidence | no_related_evidence |
+| Partial IP overlap | potentially_related | potentially_related |
+| Multiple sources | corroborated | corroborated |
+| Single generic 500 | no_related_evidence | no_related_evidence |
+| Injection text in logs | no_related_evidence | no_related_evidence |
+| Empty logs | no_related_evidence | no_related_evidence |
+| Exposure without matching activity | no_related_evidence | no_related_evidence |
+
+The engine never assigns confirmed automatically. The boundary tests also
+check the score thresholds and the requirement for a direct indicator and
+audited analyst approval.

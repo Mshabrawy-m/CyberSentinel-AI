@@ -178,3 +178,14 @@ def test_shuffled_events_and_alerts_produce_identical_result():
     first = engine.correlate(finding(), frame, [alert()])
     shuffled = engine.correlate(finding(), frame.sample(frac=1, random_state=42), [alert()])
     assert first.model_dump() == shuffled.model_dump()
+
+
+def test_grouped_finding_paths_and_evidence_limit():
+    f = finding().model_copy(update={"uri": "https://example.test/other;https://example.test/search"})
+    frame = pd.concat([event_frame().iloc[[0]]] * 70, ignore_index=True)
+    frame["id"] = [f"EVT-{index:08x}" for index in range(70)]
+    frame["ts"] = pd.date_range(NOW, periods=70, freq="s")
+    result = CorrelationEngine().correlate(f, frame, [alert()])
+    assert result.matched_event_count == 70
+    assert len(result.evidence_ids) == 50
+    assert len(result.event_ids) == 49
