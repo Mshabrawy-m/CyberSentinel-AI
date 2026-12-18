@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add evidence-grounded SOC investigator | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add deterministic-data reporter | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P12-6** — Implement the deterministic-data-only Reporter agent.
+**P12-9** — Add recorded demo output generation and an honest empty state when no recording exists.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -79,7 +79,7 @@ Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add evidence-grounded SOC 
 - [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [x] P11-5 UI + known/unknown/not-proven view
 - [ ] **GATE D (D28)** no false "Confirmed"; tag `gate-d`
 ### Phase 12 — AI (D28–32)
-- [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [x] P12-4 Analyst agent · [x] P12-5 SOC Investigator · [ ] P12-6 Reporter · [x] P12-7 evidence-ID guard · [x] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
+- [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [x] P12-4 Analyst agent · [x] P12-5 SOC Investigator · [x] P12-6 Reporter · [x] P12-7 evidence-ID guard · [x] P12-8 injection tests · [ ] P12-9 recorded Demo Mode · [ ] P12-10 human-review step
 - [x] AI Settings: explicit consent, configured-key/model indicators, and call-budget visibility; AI remains off by default.
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32)** tag `gate-e`; STRETCH (only if passed): split into agents 4–7
@@ -89,6 +89,7 @@ Day: 12 | Phase: 12 AI | Last green commit: feat(ai): add evidence-grounded SOC 
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | P12-6 | Added Reporter grounded only in supplied report evidence; priorities restricted to deterministic allowed actions; 10 agent tests pass, Ruff clean | feat(ai): add deterministic-data reporter |
 | 2026-12-18 | P12-5 | Added alert/incident investigator; validates all citations and ATT&CK IDs against the loaded subset; 7 agent tests pass, Ruff clean | feat(ai): add evidence-grounded SOC investigator |
 | 2026-12-18 | P12-4 | Added typed Analyst output, evidence guard and confirmed-state success-claim rule; 13 targeted tests pass, Ruff clean | feat(ai): add evidence-grounded analyst |
 | 2026-12-18 | AI Settings | Added opt-in consent, non-secret configuration indicators, and per-run budget visibility; AppTest passes, Ruff clean | feat(settings): add AI consent controls |

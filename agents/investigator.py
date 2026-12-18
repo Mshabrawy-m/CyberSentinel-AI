@@ -51,7 +51,8 @@ class SOCInvestigatorAgent(StructuredAgent[InvestigatorOutput]):
         )
 
     def _rejection_reason(
-        self, output: InvestigatorOutput, correlation_state: CorrelationState | None
+        self, output: InvestigatorOutput, correlation_state: CorrelationState | None,
+        validation_context: object | None,
     ) -> str | None:
         if set(output.mitre_technique_ids) - self.technique_ids:
             return "unknown_mitre_id"

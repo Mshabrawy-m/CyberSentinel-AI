@@ -60,6 +60,7 @@ class StructuredAgent(Generic[OutputT]):
     def run(
         self, *, question: str, evidence: list[EvidenceSummary], target_id: str,
         correlation_state: CorrelationState | None = None,
+        validation_context: object | None = None,
     ) -> AgentOutcome[OutputT]:
         client = self.client.new_run()
         if correlation_state is not None:
@@ -80,7 +81,7 @@ class StructuredAgent(Generic[OutputT]):
                 output = None
                 flags.append("unknown_evidence_id")
             else:
-                reason = self._rejection_reason(output, correlation_state)
+                reason = self._rejection_reason(output, correlation_state, validation_context)
                 if reason:
                     output = None
                     flags.append(reason)
@@ -128,7 +129,8 @@ class StructuredAgent(Generic[OutputT]):
         )
 
     def _rejection_reason(
-        self, output: OutputT, correlation_state: CorrelationState | None
+        self, output: OutputT, correlation_state: CorrelationState | None,
+        validation_context: object | None,
     ) -> str | None:
         return None
 

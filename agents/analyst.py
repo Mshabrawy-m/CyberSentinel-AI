@@ -43,7 +43,8 @@ class AnalystAgent(StructuredAgent[AnalystOutput]):
         )
 
     def _rejection_reason(
-        self, output: AnalystOutput, correlation_state: CorrelationState | None
+        self, output: AnalystOutput, correlation_state: CorrelationState | None,
+        validation_context: object | None,
     ) -> str | None:
         if correlation_state == CorrelationState.CONFIRMED:
             return None
