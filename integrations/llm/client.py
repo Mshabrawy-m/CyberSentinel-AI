@@ -65,14 +65,9 @@ class AIClient:
         tool_context: list[str] | None = None,
     ) -> PromptPreview:
         """Return the exact redacted, bounded evidence payload without calling the provider."""
-        messages, payload, tokens = _prepare_prompt(
+        return preview_prompt(
             redactor=self.redactor, model=model, instruction=instruction, question=question,
             evidence=evidence, output_type=output_type, tool_context=tool_context,
-        )
-        return PromptPreview(
-            payload=payload, input_tokens=tokens,
-            evidence_ids=tuple(item["id"] for item in payload["evidence"]),
-            within_budget=tokens <= INPUT_TOKEN_LIMIT,
         )
 
     def generate(
@@ -156,6 +151,23 @@ def _prepare_prompt(
         else:
             break
     return messages, payload, tokens
+
+
+def preview_prompt(
+    *, redactor: Redactor, model: str, instruction: str, question: str,
+    evidence: list[EvidenceSummary], output_type: type[BaseModel],
+    tool_context: list[str] | None = None,
+) -> PromptPreview:
+    """Prepare a preview without needing or invoking a provider."""
+    _messages_value, payload, tokens = _prepare_prompt(
+        redactor=redactor, model=model, instruction=instruction, question=question,
+        evidence=evidence, output_type=output_type, tool_context=tool_context,
+    )
+    return PromptPreview(
+        payload=payload, input_tokens=tokens,
+        evidence_ids=tuple(item["id"] for item in payload["evidence"]),
+        within_budget=tokens <= INPUT_TOKEN_LIMIT,
+    )
 
 
 def _estimate(messages: list[dict[str, str]]) -> int:

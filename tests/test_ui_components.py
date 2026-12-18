@@ -19,4 +19,7 @@ def test_component_gallery_renders_each_component_state() -> None:
     assert any("EV-1a2b3c4d" in markdown.value for markdown in gallery.markdown)
     captions = [caption.value for caption in gallery.caption]
     assert "Deterministic · rule R004 v1" in captions
-    assert "AI-generated · needs review" in captions
+    assert any(
+        "AI-generated" in markdown.value and "needs review" in markdown.value
+        for markdown in gallery.markdown
+    )

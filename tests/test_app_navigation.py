@@ -72,16 +72,15 @@ PAGES = [
     (
         "ui/pages/ai_agents.py",
         "AI Agents",
-        "Request optional analysis grounded in imported evidence.",
-        "No analysis run exists. Select an evidence-backed finding or alert before "
-        "requesting an AI review.",
+        "Run optional analysis on redacted, project-scoped evidence; analyst review is required.",
+        "No project data is available. Load or import evidence before requesting analysis.",
     ),
     (
         "ui/pages/reports.py",
         "Reports",
-        "Export a traceable summary of project security evidence.",
-        "No report can be generated. Select a project with findings or alerts before "
-        "preparing an export.",
+        "Prepare traceable exports from deterministic project evidence.",
+        "No accepted or edited AI section is available for report inclusion. "
+        "Review an agent output first.",
     ),
     (
         "ui/pages/settings.py",

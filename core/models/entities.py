@@ -275,6 +275,7 @@ class AgentRun(StrictModel):
     input_ref: NonEmptyString
     target_id: NonEmptyString | None = None
     evidence_ids: list[NonEmptyString] = Field(default_factory=list)
+    allowed_actions: list[NonEmptyString] = Field(default_factory=list, max_length=50)
     correlation_state: CorrelationState | None = Field(default=None, strict=False)
     output: str | None = None
     review_status: AgentReviewStatus = Field(default=AgentReviewStatus.PENDING, strict=False)

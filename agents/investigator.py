@@ -30,6 +30,14 @@ class InvestigatorOutput(AgentModel):
 
 class SOCInvestigatorAgent(StructuredAgent[InvestigatorOutput]):
     TYPE: ClassVar[str] = "investigator"
+    INSTRUCTION: ClassVar[str] = (
+        "Investigate only the supplied alert-group or incident data and cited evidence. "
+        "Summarize its timeline, give testable hypotheses with supporting evidence and "
+        "what would falsify each, and suggest next checks. MITRE technique IDs must be "
+        "selected only from the loaded ATT&CK subset. Do not invent facts or assert that "
+        "an attack succeeded unless correlation_state is confirmed. Confidence is an "
+        "analytic estimate."
+    )
 
     def __init__(
         self, *, client: AIClient, model: str, runs: Repository[AgentRun],
@@ -38,14 +46,7 @@ class SOCInvestigatorAgent(StructuredAgent[InvestigatorOutput]):
         self.technique_ids = frozenset(item.id for item in load_attack_subset().techniques)
         super().__init__(
             name=self.TYPE,
-            instruction=(
-                "Investigate only the supplied alert-group or incident data and cited evidence. "
-                "Summarize its timeline, give testable hypotheses with supporting evidence and "
-                "what would falsify each, and suggest next checks. MITRE technique IDs must be "
-                "selected only from the loaded ATT&CK subset. Do not invent facts or assert that "
-                "an attack succeeded unless correlation_state is confirmed. Confidence is an "
-                "analytic estimate."
-            ),
+            instruction=self.INSTRUCTION,
             output_type=InvestigatorOutput,
             client=client, model=model, runs=runs, audits=audits,
         )

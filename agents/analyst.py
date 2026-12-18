@@ -25,6 +25,12 @@ class AnalystOutput(AgentModel):
 
 class AnalystAgent(StructuredAgent[AnalystOutput]):
     TYPE: ClassVar[str] = "analyst"
+    INSTRUCTION: ClassVar[str] = (
+        "Explain the supplied finding or correlation using only its supplied evidence. "
+        "Separate known facts, unknowns, and what is not proven. Do not invent facts. "
+        "Unless correlation_state is confirmed, do not state or imply that an attack "
+        "succeeded. Cite only supplied evidence IDs. Confidence is an analytic estimate."
+    )
 
     def __init__(
         self, *, client: AIClient, model: str,
@@ -32,12 +38,7 @@ class AnalystAgent(StructuredAgent[AnalystOutput]):
     ) -> None:
         super().__init__(
             name=self.TYPE,
-            instruction=(
-                "Explain the supplied finding or correlation using only its supplied evidence. "
-                "Separate known facts, unknowns, and what is not proven. Do not invent facts. "
-                "Unless correlation_state is confirmed, do not state or imply that an attack "
-                "succeeded. Cite only supplied evidence IDs. Confidence is an analytic estimate."
-            ),
+            instruction=self.INSTRUCTION,
             output_type=AnalystOutput,
             client=client, model=model, runs=runs, audits=audits,
         )

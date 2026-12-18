@@ -31,6 +31,13 @@ class ReporterOutput(AgentModel):
 
 class ReporterAgent(StructuredAgent[ReporterOutput]):
     TYPE: ClassVar[str] = "reporter"
+    INSTRUCTION: ClassVar[str] = (
+        "Draft an executive summary and rank remediation priorities using only the "
+        "supplied deterministic report data. Do not add facts, recommendations, or "
+        "assumptions absent from the source data. Every section must cite supplied "
+        "evidence IDs. Each remediation action must exactly match an action in the "
+        "provided allowed_remediation_actions list. Confidence is an analytic estimate."
+    )
 
     def __init__(
         self, *, client: AIClient, model: str, runs: Repository[AgentRun],
@@ -38,13 +45,7 @@ class ReporterAgent(StructuredAgent[ReporterOutput]):
     ) -> None:
         super().__init__(
             name=self.TYPE,
-            instruction=(
-                "Draft an executive summary and rank remediation priorities using only the "
-                "supplied deterministic report data. Do not add facts, recommendations, or "
-                "assumptions absent from the source data. Every section must cite supplied "
-                "evidence IDs. Each remediation action must exactly match an action in the "
-                "provided allowed_remediation_actions list. Confidence is an analytic estimate."
-            ),
+            instruction=self.INSTRUCTION,
             output_type=ReporterOutput,
             client=client, model=model, runs=runs, audits=audits,
         )

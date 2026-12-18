@@ -76,8 +76,12 @@ class StructuredAgent(Generic[OutputT]):
         if output is None:
             flags.append("ai_unavailable")
         else:
-            unknown_ids = cited_evidence_ids(output) - supplied_ids
-            if unknown_ids:
+            citations = cited_evidence_ids(output)
+            unknown_ids = citations - supplied_ids
+            if not citations:
+                output = None
+                flags.append("insufficient_evidence")
+            elif unknown_ids:
                 output = None
                 flags.append("unknown_evidence_id")
             else:
@@ -104,6 +108,12 @@ class StructuredAgent(Generic[OutputT]):
             input_hash=input_hash,
             target_id=target_id,
             evidence_ids=list(response.evidence_ids),
+            allowed_actions=(
+                sorted(validation_context)
+                if isinstance(validation_context, frozenset)
+                and all(isinstance(item, str) for item in validation_context)
+                else []
+            ),
             correlation_state=correlation_state,
             output=output.model_dump_json() if output is not None else None,
             review_status=AgentReviewStatus.PENDING,

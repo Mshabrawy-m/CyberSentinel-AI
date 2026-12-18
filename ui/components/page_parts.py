@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from html import escape
 
 import streamlit as st
 
@@ -72,4 +73,11 @@ def provenance_label(
         label = f"Deterministic · {detail}"
         container_key = f"provenance-deterministic-{key}"
     with st.container(key=container_key):
-        st.caption(label)
+        if ai_generated:
+            st.markdown(
+                f'<div style="border-left:2px dashed #6B7684;padding:4px 10px">'
+                f"{escape(label)}</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.caption(label)
