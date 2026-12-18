@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 12 AI | Last green commit: P12-10 human-review controls (256 fast tests; Ruff clean) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 12 AI / early P13-4 audit | Last green code commit: 659a650 (256 fast tests; Ruff clean; slow CLF budget fails locally) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE E (human steps)** — Complete human verification and tag `gate-e`.
+**P14-01 (Medium)** — Establish a trust model for imported audit history; see `docs/AUDIT_REPORT.md`.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -66,7 +66,7 @@ Day: 12 | Phase: 12 AI | Last green commit: P12-10 human-review controls (256 fa
   - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
   - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
   - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
-  - Gate B is not tagged; create `gate-b-candidate` only after push and green CI are confirmed.
+  - [ ] Gate B human verification remains pending. Remote `gate-b`, `gate-c`, and `gate-d` tags point to `0463ff0`; tags do not establish human gate approval. Do not retag before verification.
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 - [x] P8-7 Independent labeled detection holdout and per-rule evaluation (147 events; 2 R004 misses; no false positives)
@@ -87,8 +87,21 @@ Day: 12 | Phase: 12 AI | Last green commit: P12-10 human-review controls (256 fa
 - [ ] P13-1 report data model · [ ] P13-2 PDF (reportlab) · [ ] P13-3 CSV/JSON export · [ ] P13-4 upload+prompt-injection security review · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
 - [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
 
+### Phase 14 — Hardening backlog (ordered by severity)
+- [ ] P14-01 Medium — SEC-01: establish trust/authenticity for imported audit history.
+- [ ] P14-02 Medium — BANDIT-01: retain/confirm the fixed HTTPS source restriction.
+- [ ] P14-03 Medium — M12: finish report model and PDF/CSV/JSON exports.
+- [ ] P14-04 Medium — M02: implement and test dashboard counts and empty state.
+- [ ] P14-05 Medium — QUAL-01: resolve the measured slow CLF performance-budget failure.
+- [ ] P14-06 Low — BANDIT-02: review the assertion and synthetic-only random uses.
+- [ ] P14-07 Low — M01: add an AppTest proving cross-session isolation.
+- [ ] P14-08 Low — FLOW-01: add the complete session-level AppTest flow.
+- [ ] P14-09 Low — CLOUD-01: complete Cloud memory measurement and cache-bound review.
+- [ ] P14-10 Low — UI-01: complete the human visual review listed in `docs/AUDIT_REPORT.md`.
+
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-18 | Audit | Compared all 12 modules with acceptance tests; recorded security, quality, Cloud, UI and documentation findings; 256 fast tests passed, slow CLF budget failed; no Critical/High-S fixes qualified | docs(audit): record readiness review |
 | 2026-12-18 | P12-10 | Added consent-gated agent UI, redacted preview, Accept/Edit/Reject audit trail, and report filtering; AppTest/review tests pass, Ruff clean, 256 fast tests pass | feat(ai): gate agent outputs on human review |
 | 2026-12-18 | P12-9 | Added real-key recorder for parsed synthetic demo data; absent recording shows an honest empty state and saved samples are labeled not live. Test-fixture UI and loader: 3 passed | feat(ai): add recorded demo mode |
 | 2026-12-18 | P12-6 | Added Reporter grounded only in supplied report evidence; priorities restricted to deterministic allowed actions; 10 agent tests pass, Ruff clean | feat(ai): add deterministic-data reporter |
@@ -177,6 +190,8 @@ Day: 12 | Phase: 12 AI | Last green commit: P12-10 human-review controls (256 fa
 ## Blockers / known issues
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 - Known issue: ZAP real export pending, due before GATE C.
+- Slow 50k CLF test exceeded its 30-second budget in the Windows audit environment (58.789 s, 208.9 MiB peak).
+- Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
 - Task in progress: 
