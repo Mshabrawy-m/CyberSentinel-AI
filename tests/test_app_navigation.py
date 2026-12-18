@@ -4,8 +4,8 @@ PAGES = [
     (
         "ui/pages/overview.py",
         "Overview",
-        "Review the selected project and its next readiness step.",
-        "No project is selected. Create a project to define the assessment boundary.",
+        "Check what evidence is available, what remains missing, and where visibility is limited.",
+        "No project exists. Create a project and define its authorized assets to begin.",
     ),
     (
         "ui/pages/projects.py",
