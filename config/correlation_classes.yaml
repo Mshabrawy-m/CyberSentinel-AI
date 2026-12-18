@@ -1,0 +1,16 @@
+classes:
+  - id: sql_injection
+    cwe_ids: ['89']
+    terms: [sql injection, sqli]
+    # R004 detects SQL syntax and R005 requires a suspicious request followed by errors.
+    rule_ids: [R004, R005]
+  - id: cross_site_scripting
+    cwe_ids: ['79']
+    terms: [cross-site scripting, xss]
+    # R010 detects script indicators in web requests.
+    rule_ids: [R010]
+  - id: path_traversal
+    cwe_ids: ['22', '23']
+    terms: [path traversal, local file inclusion]
+    # R009 detects traversal and local file inclusion indicators.
+    rule_ids: [R009]

@@ -1,0 +1,27 @@
+version: 1
+window_days: 7
+burst_minutes: 5
+caps:
+  time: 20
+  indicators: 25
+  pattern: 25
+  independent_sources: 20
+  penalty: -20
+points:
+  in_window: 10
+  burst: 10
+  repeated_source: 10
+  source_in_alert: 5
+  matching_uri: 10
+  matching_class: 15
+  repeated_pattern: 5
+  sequence: 5
+  one_source: 5
+  two_sources: 12
+  three_sources: 20
+  weak_penalty: -20
+thresholds:
+  potentially_related: 20
+  corroborated: 50
+  confirmed: 80
+  minimum_independent_sources: 2
