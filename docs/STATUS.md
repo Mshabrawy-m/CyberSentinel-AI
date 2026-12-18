@@ -97,7 +97,7 @@ Day: 12 | Phase: 14 hardening | Last green code commit: 983b2f0 (Ruff clean; 266
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
-| 2026-12-18 | SEC-01 / FLOW-01 | Imported confirmations are downgraded until locally approved; full demo flow exposed and regression-tested bundle IP normalization; Ruff clean, 266 fast tests pass | 983b2f0 |
+| 2026-12-18 | SEC-01 / FLOW-01 | Imported confirmations are downgraded until locally approved; full demo flow exposed and regression-tested bundle IP normalization; Ruff clean, 266 fast tests pass; CI 50390503072 passed | 983b2f0 |
 | 2026-12-18 | M01 | Added two-AppTest-session project/asset isolation regression | 59605c2 |
 | 2026-12-18 | M02 | Added exact-count Overview dashboard, readiness, recent audit, blind spots, empty state, and rendered count test | ef72d62 |
 | 2026-12-18 | Audit | Compared all 12 modules with acceptance tests; recorded security, quality, Cloud, UI and documentation findings; 256 fast tests passed, slow CLF budget failed; no Critical/High-S fixes qualified | docs(audit): record readiness review |
