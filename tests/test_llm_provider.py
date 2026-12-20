@@ -4,11 +4,19 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import httpx
+import pytest
 from groq import APIStatusError, RateLimitError
 from pydantic import BaseModel, ConfigDict
 
 from core.redaction import Redactor
-from integrations.llm import AIClient, EvidenceSummary, FakeProvider, GroqProvider, RunBudget
+from integrations.llm import (
+    AIClient,
+    EvidenceSummary,
+    FakeProvider,
+    GroqProvider,
+    ProviderRateLimited,
+    RunBudget,
+)
 from integrations.llm.config import AIConfiguration
 
 
@@ -81,6 +89,29 @@ def test_groq_transport_honors_retry_after_and_falls_back_to_json():
     assert client.budget.calls == 3
     assert create.call_args.kwargs["response_format"] == {"type": "json_object"}
     assert create.call_args.kwargs["timeout"] <= 30
+
+
+def test_groq_transport_can_fail_on_first_rate_limit_without_retrying():
+    request = httpx.Request("POST", "https://example.test")
+    limited = RateLimitError("limited", response=httpx.Response(
+        429, headers={"retry-after": "2"}, request=request
+    ), body=None)
+    create = Mock(side_effect=[limited])
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    client = GroqProvider(
+        "unused", client=sdk, sleep=lambda _delay: None, max_rate_limit_retries=0
+    )
+
+    with pytest.raises(ProviderRateLimited):
+        client.complete(
+            model="test-model",
+            messages=[{"role": "user", "content": "test"}],
+            schema={"type": "object"},
+            estimated_tokens=1,
+            budget=RunBudget(max_calls=6),
+        )
+
+    assert create.call_count == 1
 
 
 def test_configuration_hides_key_and_requires_secrets_for_models():
