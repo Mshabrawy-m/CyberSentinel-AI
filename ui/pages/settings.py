@@ -9,6 +9,7 @@ from core.repositories.session import (
     session_repository,
     set_ai_consent,
 )
+from integrations.llm import check_groq_connection, format_connection_check
 from modules.diagnostics import read_process_memory, run_load_test, runtime_versions
 from modules.soc.event_store import EventStore
 from ui.components import empty_state, page_header
@@ -37,6 +38,26 @@ consent = st.checkbox(
 set_ai_consent(consent)
 st.caption(f"Groq key configured: {'yes' if configuration.key_configured else 'no'}")
 st.caption(f"Model names configured: {'yes' if configuration.models_configured else 'no'}")
+if st.button(
+    "Test AI connection",
+    key="settings-ai-connection",
+    disabled=not (
+        consent and configuration.key_configured and configuration.models_configured
+    ),
+):
+    with st.status("Checking the configured Groq main model…", expanded=False) as status:
+        result = check_groq_connection(configuration, model=configuration.model_main)
+        status.update(
+            label="AI connection check complete",
+            state="complete" if result.passed else "error",
+        )
+    message = format_connection_check(
+        result, configured_secret=configuration.api_key.get_secret_value()
+    )
+    if result.passed:
+        st.success(message)
+    else:
+        st.error(message)
 runs = session_repository(AgentRun).list()
 last_run = max(runs, key=lambda run: (run.created_at, run.id), default=None)
 remaining = 6 - last_run.model_calls if last_run else 6
