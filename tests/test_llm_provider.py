@@ -137,3 +137,11 @@ def test_configuration_hides_key_and_requires_secrets_for_models():
     config = AIConfiguration.from_secrets({"GROQ_MODEL_MAIN": "main"}, environment_key="secret")
     assert config.key_configured and not config.models_configured
     assert "secret" not in repr(config)
+    environment_config = AIConfiguration.from_secrets(
+        {}, environment_key="synthetic-key",
+        environment_model_main="main-from-env",
+        environment_model_fast="fast-from-env",
+    )
+    assert environment_config.models_configured
+    assert environment_config.model_main == "main-from-env"
+    assert environment_config.model_fast == "fast-from-env"

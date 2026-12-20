@@ -23,7 +23,10 @@ def _configuration() -> AIConfiguration:
     except StreamlitSecretNotFoundError:
         secrets = {}
     return AIConfiguration.from_secrets(
-        secrets, environment_key=os.environ.get("GROQ_API_KEY", "")
+        secrets,
+        environment_key=os.environ.get("GROQ_API_KEY", ""),
+        environment_model_main=os.environ.get("GROQ_MODEL_MAIN", ""),
+        environment_model_fast=os.environ.get("GROQ_MODEL_FAST", ""),
     )
 
 

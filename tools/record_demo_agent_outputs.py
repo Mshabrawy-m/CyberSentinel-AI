@@ -67,10 +67,18 @@ class RecordingRateLimitError(RuntimeError):
 def _configuration() -> AIConfiguration:
     try:
         return AIConfiguration.from_secrets(
-            st.secrets, environment_key=os.environ.get("GROQ_API_KEY", "")
+            st.secrets,
+            environment_key=os.environ.get("GROQ_API_KEY", ""),
+            environment_model_main=os.environ.get("GROQ_MODEL_MAIN", ""),
+            environment_model_fast=os.environ.get("GROQ_MODEL_FAST", ""),
         )
     except StreamlitSecretNotFoundError:
-        return AIConfiguration.from_secrets({}, environment_key=os.environ.get("GROQ_API_KEY", ""))
+        return AIConfiguration.from_secrets(
+            {},
+            environment_key=os.environ.get("GROQ_API_KEY", ""),
+            environment_model_main=os.environ.get("GROQ_MODEL_MAIN", ""),
+            environment_model_fast=os.environ.get("GROQ_MODEL_FAST", ""),
+        )
 
 
 def _load_demo() -> tuple[list[Finding], list[Evidence], list[Alert], list[SecurityEvent]]:

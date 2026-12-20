@@ -52,10 +52,18 @@ def set_ai_consent(consent: bool) -> None:
 def ai_configuration() -> AIConfiguration:
     try:
         return AIConfiguration.from_secrets(
-            st.secrets, environment_key=os.environ.get("GROQ_API_KEY", "")
+            st.secrets,
+            environment_key=os.environ.get("GROQ_API_KEY", ""),
+            environment_model_main=os.environ.get("GROQ_MODEL_MAIN", ""),
+            environment_model_fast=os.environ.get("GROQ_MODEL_FAST", ""),
         )
     except StreamlitSecretNotFoundError:
-        return AIConfiguration.from_secrets({}, environment_key=os.environ.get("GROQ_API_KEY", ""))
+        return AIConfiguration.from_secrets(
+            {},
+            environment_key=os.environ.get("GROQ_API_KEY", ""),
+            environment_model_main=os.environ.get("GROQ_MODEL_MAIN", ""),
+            environment_model_fast=os.environ.get("GROQ_MODEL_FAST", ""),
+        )
 
 
 def live_ai_client() -> "AIClient | None":
