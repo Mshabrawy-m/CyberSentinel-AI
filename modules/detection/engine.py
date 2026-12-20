@@ -113,7 +113,7 @@ class DetectionEngine:
                 )
                 if rule.detection.use_project_admin_paths:
                     candidates = candidates.loc[
-                        candidates["uri"].fillna("").astype("string").str.startswith(
+                        candidates["uri"].astype("string").fillna("").str.startswith(
                             tuple(prefixes), na=False
                         )
                     ]
@@ -290,7 +290,7 @@ class DetectionEngine:
         candidates = pd.concat(qualifying, axis=0)
         if rule.detection.use_project_admin_paths:
             candidates = candidates.loc[
-                candidates["uri"].fillna("").astype("string").str.startswith(
+                candidates["uri"].astype("string").fillna("").str.startswith(
                     tuple(prefixes), na=False
                 )
             ]
