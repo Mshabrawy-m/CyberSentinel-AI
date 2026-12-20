@@ -46,4 +46,6 @@ Deploy the GitHub `main` branch to Streamlit Community Cloud and select Python 3
 
 Session data is in memory and is not durable across Cloud restarts. Export a Project Bundle to retain work; protect bundle files as sensitive data. Bundle hashes detect accidental changes but are not signatures, so imported audit history is not proof of authenticity. Use synthetic or sanitized data only.
 
+The SOC event store has a hard cap of 50,000 unique normalized events per project. Imports that exceed the remaining project capacity are rejected atomically. The parser's separate per-import row bound remains 100,000; the project cap is an application safety limit, not a Cloud quota. This cap is conservative because a human-supplied 50,000-row Cloud diagnostic reached 673,888 KiB peak RSS and retained 652,384 KiB after cleanup; see [ADR-001](docs/ADR-001-platform-limits.md).
+
 The Reports page does not yet provide full project PDF/CSV/JSON exports. Cloud memory acceptance and a real ZAP export are still pending. AI is optional and its output requires human review.

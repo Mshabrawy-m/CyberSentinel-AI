@@ -8,7 +8,7 @@ import streamlit as st
 from core.ids import content_hash
 from core.models import Asset, AuditLog, LogFieldMapping, LogSourceType, Project, SecurityEvent
 from core.repositories.session import session_repository, session_value, set_session_value
-from modules.soc.event_store import EventLimitError, EventStore
+from modules.soc.event_store import PROJECT_EVENT_CAP, EventLimitError, EventStore
 from modules.soc.parsers.common import EventImportResult, invalid_report_csv
 from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
@@ -233,7 +233,7 @@ else:
             )
             if estimate.exceeds_project_cap:
                 st.error(
-                    "Project event limit (100,000) would be exceeded: "
+                    f"Project event limit ({PROJECT_EVENT_CAP:,}) would be exceeded: "
                     f"{estimate.project_events:,} stored + {estimate.new_events:,} new unique "
                     f"events = {estimate.projected_total:,}. No events will be imported."
                 )

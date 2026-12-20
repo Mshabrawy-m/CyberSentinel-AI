@@ -144,3 +144,14 @@ building the detector frame, then deletes remaining objects and runs
 construction; rule-driven projection omits unused `project_id` and `source_id`
 columns. MITRE resource caches are limited to one entry each. None of the
 upload, row, line, field, or detection safety caps were weakened.
+
+## Project event cap (2026-12-20)
+
+Set the project-wide unique-event cap to 50,000 until deployed Cloud memory has
+been re-measured after optimization and the provider's current allocation is
+known. The supplied 50,000-row Cloud diagnostic reached 673,888 KiB peak RSS
+and still used 652,384 KiB after cleanup, so retaining the previous 100,000
+project cap would allow twice the already-measured workload. This does not
+assume memory scales linearly. The parser's separate 100,000-row per-import
+limit remains unchanged; EventStore rejects any import that would exceed the
+project's remaining capacity before saving any events.

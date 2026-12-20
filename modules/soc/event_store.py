@@ -10,7 +10,7 @@ import pandas as pd
 from core.models import SecurityEvent
 from core.repositories.protocol import Repository
 
-PROJECT_EVENT_CAP = 100_000
+PROJECT_EVENT_CAP = 50_000
 
 _DEFAULT_FRAME_COLUMNS = (
     "id",

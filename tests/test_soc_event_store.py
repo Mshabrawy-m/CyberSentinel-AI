@@ -5,7 +5,7 @@ import pytest
 import modules.soc.event_store as event_store_module
 from core.models import SecurityEvent
 from core.repositories.in_memory import InMemoryRepository
-from modules.soc.event_store import EventLimitError, EventStore
+from modules.soc.event_store import EventImportEstimate, EventLimitError, EventStore
 from modules.soc.parsers.tabular import parse_tabular_logs
 
 MAPPING = {"ts": "time", "src_ip": "ip", "uri": "uri", "status": "status"}
@@ -64,6 +64,30 @@ def test_project_event_cap_is_atomic_and_has_specific_capacity_message(monkeypat
     with pytest.raises(EventLimitError, match=r"2 stored \+ 1 new unique events = 3"):
         store.add_many("PRJ-store0001", incoming)
     assert store.count_for_project("PRJ-store0001") == 2
+
+
+def test_default_project_cap_and_capacity_message_are_fifty_thousand(monkeypatch):
+    assert event_store_module.PROJECT_EVENT_CAP == 50_000
+    store = EventStore(InMemoryRepository(SecurityEvent))
+    incoming = _events(b"time,ip,uri,status\n2026-12-14T10:00:00Z,192.0.2.1,/new,200\n")
+    estimate = EventImportEstimate(
+        project_events=50_000,
+        import_events=1,
+        duplicates_skipped=0,
+        new_events=1,
+        projected_total=50_001,
+        import_memory_bytes=1,
+        total_memory_bytes=1,
+        exceeds_project_cap=True,
+    )
+    monkeypatch.setattr(store, "estimate", lambda _project_id, _events: estimate)
+
+    with pytest.raises(
+        EventLimitError,
+        match=r"Project event limit \(50,000\).*50,000 stored \+ 1 new unique events = 50,001",
+    ):
+        store.add_many("PRJ-store0001", incoming)
+    assert store.count_for_project("PRJ-store0001") == 0
 
 
 def test_project_dataframe_filters_before_materializing_requested_columns():
