@@ -105,12 +105,14 @@ else:
     if st.button("Run detection", type="primary", key="run-detection"):
         try:
             iocs = parse_ioc_list(ioc_upload.getvalue()) if ioc_upload else None
-            frame = event_store.dataframe_for_project(project_id)
+            enabled_rule_set = set(enabled_ids)
+            columns = DetectionEngine.required_event_columns(rules, enabled_rule_set)
+            frame = event_store.dataframe_for_project(project_id, columns=columns)
             with st.status("Running enabled rules…", expanded=True) as status:
                 result = DetectionEngine().run(
                     frame,
                     rules,
-                    enabled_rule_ids=set(enabled_ids),
+                    enabled_rule_ids=enabled_rule_set,
                     ioc_ips=iocs,
                     timezone_name=project.timezone,
                     admin_path_prefixes=project.admin_path_prefixes,

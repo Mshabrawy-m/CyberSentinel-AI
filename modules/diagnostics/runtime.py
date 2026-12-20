@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import gc
+import os
 import platform
 import re
 import time
@@ -40,14 +42,57 @@ class LoadTestResult:
     rss_after_cleanup: ProcessMemory | None
 
 
-def read_process_memory(path: Path = Path("/proc/self/status")) -> ProcessMemory | None:
-    """Read Linux process RSS and high-water RSS, or return None when unavailable."""
+def read_process_memory(path: Path | None = None) -> ProcessMemory | None:
+    """Read process RSS and peak RSS on Windows or Linux, or an explicit status file."""
+    if path is None and os.name == "nt":
+        return _read_windows_process_memory()
+    status_path = Path("/proc/self/status") if path is None else path
     try:
-        contents = path.read_text(encoding="ascii")
+        contents = status_path.read_text(encoding="ascii")
     except (OSError, UnicodeError):
         return None
     values = {name: int(value) for name, value in _MEMORY_LINE.findall(contents)}
     return ProcessMemory(values.get("VmRSS"), values.get("VmHWM"))
+
+
+def _read_windows_process_memory() -> ProcessMemory | None:
+    """Read Windows working-set counters without adding a runtime dependency."""
+    from ctypes import wintypes
+
+    class ProcessMemoryCounters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+            ("PrivateUsage", ctypes.c_size_t),
+        ]
+
+    counters = ProcessMemoryCounters()
+    counters.cb = ctypes.sizeof(counters)
+    psapi = ctypes.WinDLL("Psapi.dll")
+    psapi.GetProcessMemoryInfo.argtypes = [
+        wintypes.HANDLE,
+        ctypes.POINTER(ProcessMemoryCounters),
+        wintypes.DWORD,
+    ]
+    succeeded = psapi.GetProcessMemoryInfo(
+        ctypes.windll.kernel32.GetCurrentProcess(),
+        ctypes.byref(counters),
+        counters.cb,
+    )
+    if not succeeded:
+        return None
+    return ProcessMemory(
+        rss_kib=counters.WorkingSetSize // 1024,
+        peak_kib=counters.PeakWorkingSetSize // 1024,
+    )
 
 
 def run_load_test(count: int = MAX_LOAD_TEST_ROWS) -> LoadTestResult:
@@ -79,14 +124,21 @@ def run_load_test(count: int = MAX_LOAD_TEST_ROWS) -> LoadTestResult:
     committed = temporary_store.add_many("PRJ-diagnostics-temporary", parsed.events)
     if committed.imported > PROJECT_EVENT_CAP:
         raise ValueError("Temporary EventStore exceeded its configured project row cap.")
+    parsed_count = committed.imported
+    del parsed, committed, raw
+    gc.collect()
     detection_started = time.perf_counter()
-    frame = temporary_store.dataframe_for_project("PRJ-diagnostics-temporary")
-    result = DetectionEngine().run(frame, load_rules("data/rules"), timezone_name="UTC")
+    rules = load_rules("data/rules")
+    columns = DetectionEngine.required_event_columns(rules)
+    frame = temporary_store.dataframe_for_project(
+        "PRJ-diagnostics-temporary",
+        columns=columns,
+    )
+    result = DetectionEngine().run(frame, rules, timezone_name="UTC")
     detection_seconds = time.perf_counter() - detection_started
     alert_count = len(result.alerts)
     rss_after_detection = read_process_memory()
-    parsed_count = committed.imported
-    del frame, result, parsed, committed, temporary_store, temporary_repository, raw
+    del frame, result, rules, temporary_store, temporary_repository
     gc.collect()
     rss_after_cleanup = read_process_memory()
     return LoadTestResult(

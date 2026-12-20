@@ -119,3 +119,28 @@ event objects through detection. DataFrame construction built columns for every
 project before filtering; detection also forms per-rule masked DataFrame
 subsets, and the distinct-count path copies its two required columns. These are
 the measured optimization targets; safety caps remain unchanged.
+
+### Optimized 50,000-row run
+
+The same isolated local diagnostic after the memory changes parsed 50,000 rows
+in 3.659 s and reported 0 alerts. Its detection timing was 1.056 s including
+rule loading and projected DataFrame creation. RSS was 88.6 MiB before the run,
+282.8 MiB after parsing, 406.0 MiB after EventStore commit, 282.2 MiB after
+projected-frame creation, 292.0 MiB after detection, 408.0 MiB peak, and
+169.8 MiB after cleanup. Compared with the baseline profile, RSS after
+detection fell by 173.4 MiB, peak by 58.9 MiB, and post-cleanup RSS by
+21.6 MiB. These are local process measurements, not Cloud limits.
+
+The detector frame contains only 13 required columns and uses 4,328,692 bytes
+by `memory_usage(deep=True)` (79.4% below the baseline full frame). The largest
+remaining columns are `dest_port` (1,200,000 bytes), `id` (1,000,000), and
+`src_ip` (928,400); repeated `uri`, `ua`, `asset_id`, `outcome`, `action`,
+`query`, and `user` each use about 50 KB as categories. The parser now decodes
+line-by-line, appends each validated event directly to one list, sorts that
+list in place, and reuses up to 2,048 repeated URI/query/user-agent/method
+strings per parse. The load test drops the parser result and raw bytes before
+building the detector frame, then deletes remaining objects and runs
+`gc.collect()` after detection. Project filtering happens before DataFrame
+construction; rule-driven projection omits unused `project_id` and `source_id`
+columns. MITRE resource caches are limited to one entry each. None of the
+upload, row, line, field, or detection safety caps were weakened.

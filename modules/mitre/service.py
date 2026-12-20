@@ -228,13 +228,13 @@ def read_vulnerability_classes(
     return [VulnerabilityClass.model_validate(row) for row in rows]
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(max_entries=1, show_spinner=False)
 def load_attack_subset(path: str = str(DEFAULT_SUBSET)) -> AttackSubset:
     """Cache the immutable typed subset for this app process."""
     return read_attack_subset(Path(path))
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(max_entries=1, show_spinner=False)
 def load_mitre_service(
     subset_path: str = str(DEFAULT_SUBSET),
     rules_path: str = str(DEFAULT_RULES),

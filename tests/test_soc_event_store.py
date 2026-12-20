@@ -64,3 +64,28 @@ def test_project_event_cap_is_atomic_and_has_specific_capacity_message(monkeypat
     with pytest.raises(EventLimitError, match=r"2 stored \+ 1 new unique events = 3"):
         store.add_many("PRJ-store0001", incoming)
     assert store.count_for_project("PRJ-store0001") == 2
+
+
+def test_project_dataframe_filters_before_materializing_requested_columns():
+    repository = InMemoryRepository(SecurityEvent)
+    first, repeated = _events(
+        b"time,ip,uri,status\n"
+        b"2026-12-14T10:00:00Z,192.0.2.1,/one,200\n"
+        b"2026-12-14T10:00:01Z,192.0.2.2,/one,200\n"
+    )
+    other_project = first.model_copy(
+        update={"id": "EVT-other-project", "project_id": "PRJ-other"}
+    )
+    repository.save(first)
+    repository.save(repeated)
+    repository.save(other_project)
+
+    frame = EventStore(repository).dataframe_for_project(
+        "PRJ-store0001",
+        columns=("id", "uri"),
+    )
+
+    assert tuple(frame.columns) == ("id", "uri")
+    assert frame["id"].tolist() == [first.id, repeated.id]
+    assert frame["uri"].astype("string").tolist() == ["/one", "/one"]
+    assert frame["uri"].dtype.name == "category"

@@ -12,6 +12,43 @@ from core.repositories.protocol import Repository
 
 PROJECT_EVENT_CAP = 100_000
 
+_DEFAULT_FRAME_COLUMNS = (
+    "id",
+    "project_id",
+    "asset_id",
+    "ts",
+    "src_ip",
+    "dest_ip",
+    "user",
+    "method",
+    "uri",
+    "query",
+    "protocol",
+    "status",
+    "dest_port",
+    "src_port",
+    "ua",
+    "action",
+    "outcome",
+    "assessment_activity",
+    "source_id",
+    "source_type",
+)
+_REPEATED_TEXT_COLUMNS = (
+    "project_id",
+    "asset_id",
+    "user",
+    "method",
+    "uri",
+    "query",
+    "protocol",
+    "ua",
+    "action",
+    "outcome",
+    "source_id",
+    "source_type",
+)
+
 
 @dataclass(frozen=True)
 class EventImportEstimate:
@@ -48,38 +85,24 @@ class EventStore:
     def count_for_project(self, project_id: str) -> int:
         return sum(event.project_id == project_id for event in self._events.list())
 
-    def dataframe_for_project(self, project_id: str) -> pd.DataFrame:
-        """Build selected event columns without cloning complete Pydantic records."""
-        columns = [
-            "id",
-            "project_id",
-            "asset_id",
-            "ts",
-            "src_ip",
-            "dest_ip",
-            "user",
-            "method",
-            "uri",
-            "query",
-            "protocol",
-            "status",
-            "dest_port",
-            "src_port",
-            "ua",
-            "action",
-            "outcome",
-            "assessment_activity",
-            "source_id",
-            "source_type",
-        ]
-        columnar = getattr(self._events, "columnar", None)
-        if columnar is None:
-            raise TypeError("EventStore detection requires a columnar-capable repository")
-        frame = pd.DataFrame(columnar(columns), columns=columns)
-        project_mask = frame["project_id"].eq(project_id)
-        frame = frame.loc[project_mask, columns]
-        frame["src_ip"] = frame["src_ip"].astype("string")
-        frame["dest_ip"] = frame["dest_ip"].astype("string")
+    def dataframe_for_project(
+        self, project_id: str, columns: tuple[str, ...] | None = None
+    ) -> pd.DataFrame:
+        """Build a project-filtered frame from only the requested event columns."""
+        selected_columns = _DEFAULT_FRAME_COLUMNS if columns is None else columns
+        if len(set(selected_columns)) != len(selected_columns):
+            raise ValueError("requested event columns must be unique")
+        columnar_for_project = getattr(self._events, "columnar_for_project", None)
+        if columnar_for_project is None:
+            raise TypeError("EventStore requires a project-filtered columnar repository")
+        frame = pd.DataFrame(
+            columnar_for_project(project_id, selected_columns),
+            columns=selected_columns,
+        )
+        for column in ("src_ip", "dest_ip"):
+            if column in frame:
+                frame[column] = frame[column].astype("string")
+        _categorize_repeated_text(frame)
         return frame
 
     def retag_asset(self, project_id: str, asset_id: str, tester_ips: set[str]) -> int:
@@ -168,3 +191,19 @@ def _deep_size(value: Any, seen: set[int]) -> int:
     elif isinstance(value, (list, tuple, set, frozenset)):
         size += sum(_deep_size(item, seen) for item in value)
     return size
+
+
+def _categorize_repeated_text(frame: pd.DataFrame) -> None:
+    """Use categorical storage only when a bounded-cardinality column saves memory."""
+    for column in _REPEATED_TEXT_COLUMNS:
+        if column not in frame or not (
+            pd.api.types.is_object_dtype(frame[column].dtype)
+            or pd.api.types.is_string_dtype(frame[column].dtype)
+        ):
+            continue
+        unique_count = frame[column].nunique(dropna=False)
+        if unique_count > min(1024, len(frame) // 2):
+            continue
+        categorical = frame[column].astype("category")
+        if categorical.memory_usage(deep=True) < frame[column].memory_usage(deep=True):
+            frame[column] = categorical

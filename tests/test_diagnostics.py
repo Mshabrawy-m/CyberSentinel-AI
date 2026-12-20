@@ -1,5 +1,7 @@
 """Resource diagnostics parsing, isolated workload, and Settings UI checks."""
 
+import os
+
 from streamlit.testing.v1 import AppTest
 
 from modules.diagnostics import read_process_memory, run_load_test
@@ -28,6 +30,10 @@ def test_small_load_test_uses_parser_and_detection_without_user_store():
     assert result.detection_seconds >= 0
     assert result.rss_before is None or result.rss_before.peak_kib is not None
     assert result.rss_after_cleanup is None or result.rss_after_cleanup.rss_kib is not None
+    if os.name == "nt":
+        assert result.rss_before is not None
+        assert result.rss_after_detection is not None
+        assert result.rss_after_cleanup is not None
 
 
 def test_settings_page_shows_diagnostics_controls():

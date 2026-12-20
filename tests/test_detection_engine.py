@@ -53,6 +53,28 @@ def test_failed_login_threshold_boundary_and_suppression():
     assert alerts[0].severity.value == "medium"
 
 
+def test_rule_specific_project_frame_preserves_alerts_without_unused_columns():
+    events = [_event(index, seconds=index * 30) for index in range(1, 6)]
+    repository = InMemoryRepository(SecurityEvent)
+    for event in events:
+        repository.save(event)
+    store = EventStore(repository)
+    rules = load_rules(RULES)
+    engine = DetectionEngine()
+    full_frame = store.dataframe_for_project("PRJ-detection")
+    columns = engine.required_event_columns(rules)
+    detection_frame = store.dataframe_for_project("PRJ-detection", columns=columns)
+
+    full_result = engine.run(full_frame, rules)
+    detection_result = engine.run(detection_frame, rules)
+
+    assert "source_id" not in detection_frame
+    assert "project_id" not in detection_frame
+    assert [alert.id for alert in detection_result.alerts] == [
+        alert.id for alert in full_result.alerts
+    ]
+
+
 def test_exact_window_edge_is_included_and_ids_are_stable_when_shuffled():
     events = [_event(index, seconds=(index - 1) * 30) for index in range(1, 6)]
     forward = _run(events)

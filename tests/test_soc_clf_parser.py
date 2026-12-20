@@ -54,6 +54,22 @@ def test_clf_invalid_long_line_binary_garbage_and_nul_are_rejected_safely():
     assert any("safety limit" in error for error in result.errors)
     assert any("null byte" in error for error in result.errors)
     assert parse(b"\xff\xfe").status == "rejected"
+    invalid_after_valid = parse(valid + b"\n\xff")
+    assert invalid_after_valid.status == "rejected"
+    assert invalid_after_valid.events == []
+    assert invalid_after_valid.counts["total_lines"] == 0
+
+
+def test_clf_reuses_repeated_uri_query_and_user_agent_strings():
+    line = (
+        b'192.0.2.8 - alice [14/Dec/2026:10:00:00 +0000] '
+        b'"GET /repeat?q=1 HTTP/1.1" 200 1 "-" "SyntheticBrowser/1.0"\n'
+    )
+    events = parse(line * 3).events
+    assert len(events) == 3
+    assert events[0].uri is events[1].uri
+    assert events[0].query is events[1].query
+    assert events[0].ua is events[1].ua
 
 
 def test_clf_rejects_malformed_and_really_long_lines_without_backtracking_hang():

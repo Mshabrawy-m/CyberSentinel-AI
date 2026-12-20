@@ -25,6 +25,35 @@ class DetectionResult:
 class DetectionEngine:
     """Run validated rules against a DataFrame from the EventStore."""
 
+    @staticmethod
+    def required_event_columns(
+        rules: list[DetectionRule], enabled_rule_ids: set[str] | None = None
+    ) -> tuple[str, ...]:
+        """Return the deterministic event projection needed by the selected rules."""
+        columns = {"id", "ts", "assessment_activity", "asset_id", "src_ip"}
+        for rule in rules:
+            if enabled_rule_ids is not None and rule.id not in enabled_rule_ids:
+                continue
+            detection = rule.detection
+            specifications = [detection, *detection.sequence]
+            for specification in specifications:
+                columns.update(specification.fields)
+                columns.update(specification.filters)
+            thresholds = [detection.threshold, *detection.severity_escalations]
+            for threshold in thresholds:
+                if threshold is None:
+                    continue
+                columns.update(threshold.group_by)
+                if threshold.distinct_field:
+                    columns.add(threshold.distinct_field)
+            if rule.id == "R006":
+                columns.add("dest_port")
+            if detection.use_project_admin_paths:
+                columns.add("uri")
+        if "outcome" in columns:
+            columns.add("status")
+        return tuple(sorted(columns))
+
     def run(
         self,
         events: pd.DataFrame,
