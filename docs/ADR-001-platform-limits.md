@@ -61,8 +61,8 @@ The [Structured Outputs guide](https://console.groq.com/docs/structured-outputs)
 
 - `main` was pushed through `ca8a8e3`; the initial sandbox DNS failure was resolved by retrying with network authorization. Existing tags and `gate-b-candidate` were pushed. GitHub Actions run `50168034342` passed its quality job (Lint and Test). The app probe returned `HTTP/1.1 303 See Other`, a Streamlit authentication redirect.
 - One authorized Nmap invocation was attempted. DNS resolution for `scanme.nmap.org` failed and zero hosts were scanned; its empty/error report was discarded and does not count as a real sample. Docker is unavailable, so the passive ZAP baseline was skipped. Real Nmap/ZAP parser validation remains open.
-- Settings now includes isolated 50,000-row diagnostics, using the production CLF parser and detection engine with a temporary in-memory store. Local unit/AppTest checks pass, but no Cloud memory values are available from this environment.
-- **Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into this ADR.** Record parse/detection seconds, RSS before/after/peak, and RSS after cleanup here once collected.
+- Settings includes an isolated 50,000-row diagnostic using the production CLF parser and detection engine with a temporary in-memory store.
+- **Cloud memory result supplied by the human (50,000 benign synthetic CLF rows):** parse 5.994 s; detection 0.956 s; 0 alerts; RSS before 293,232 KiB; RSS after detection and peak 673,888 KiB; RSS after cleanup 652,384 KiB. This is evidence recorded for Gate B, not human verification of Gate B; the gate remains unchecked.
 
 ## Groq structured output (2026-12-18)
 
@@ -83,3 +83,39 @@ exceeding the test's 30-second budget. The isolated median is under budget and
 the allocation peak was consistent; this indicates machine/load variance, so no
 parser code or safety cap was changed. Re-run the isolated test before treating
 a future isolated timeout as a deterministic regression.
+
+## 50,000-row parse-to-detection memory profile (2026-12-20)
+
+An isolated Windows/Python 3.12 run used the production CLF parser, temporary
+in-memory EventStore, full project DataFrame, and detection rules. It parsed and
+committed 50,000 rows in 3.567 s and 5.833 s respectively; detection took
+0.562 s and produced 0 alerts. RSS was 88.7 MiB before generation, 290.9 MiB
+after parsing, 408.7 MiB after EventStore commit, 447.7 MiB after DataFrame
+creation, 465.4 MiB after detection (466.9 MiB peak), and 191.4 MiB after
+cleanup and `gc.collect()`. The DataFrame used 21,055,477 bytes by
+`memory_usage(deep=True)`.
+
+Baseline DataFrame memory by column (bytes):
+
+| Column | Bytes | Column | Bytes |
+|---|---:|---|---:|
+| `source_id` | 3,600,000 | `project_id` | 1,650,000 |
+| `asset_id` | 1,650,000 | `ua` | 1,412,500 |
+| `dest_port` | 1,200,000 | `src_port` | 1,200,000 |
+| `user` | 1,200,000 | `query` | 1,200,000 |
+| `action` | 1,000,000 | `id` | 1,000,000 |
+| `src_ip` | 928,400 | `source_type` | 900,000 |
+| `protocol` | 800,000 | `uri` | 758,327 |
+| `outcome` | 750,000 | `method` | 550,000 |
+| `dest_ip` | 406,250 | `ts` | 400,000 |
+| `status` | 400,000 | `assessment_activity` | 50,000 |
+
+The top three columns are `source_id`, `project_id`, and `asset_id` (the latter
+two tie); `ua`, `user`, and `query` are also repeated-string costs. The parser
+held the complete decoded text, an `(event timestamp, line number, event)` tuple
+per row, and a second sorted event list. EventStore's in-memory repository
+deep-copies each event on save, so retaining the parser result duplicates the
+event objects through detection. DataFrame construction built columns for every
+project before filtering; detection also forms per-rule masked DataFrame
+subsets, and the distinct-count path copies its two required columns. These are
+the measured optimization targets; safety caps remain unchanged.

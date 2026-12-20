@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit: f12e288 (Ruff clean; 296 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit: 54ff647 (Ruff clean; 296 fast tests passed before this task) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE E (human steps)** — Configure Groq, use Settings to verify the consent-gated AI connection, then record deployed-app evidence before creating `gate-e`.
+**GATE B (human steps)** — Review real ZAP evidence and the recorded Cloud memory measurement, then verify the gate before creating `gate-b`.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -65,7 +65,7 @@ Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit
   - [x] Sanitized real Nmap export parsed: 1 host, 4 ports, 4 service elements; all ports filtered, 0 findings, no errors. Regression asserts address, hostnames, ports, states, and service names.
   - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
   - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
-  - [ ] Cloud memory: PENDING — open Settings > Diagnostics on threadwatch.streamlit.app, click Run load test, copy the numbers into ADR-001-platform-limits.md.
+  - [x] Cloud memory evidence recorded in ADR-001 from the human-supplied 50,000-row run: parse 5.994 s, detection 0.956 s, 0 alerts; RSS 293,232 KiB before, 673,888 KiB after detection/peak, 652,384 KiB after cleanup. Gate B remains unchecked pending human verification.
   - [ ] Gate B human verification remains pending. Unverified `gate-b`, `gate-c`, and `gate-d` tags were deleted; only `gate-a` remains verified. Create gate tags only after human verification.
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
@@ -99,6 +99,7 @@ Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-20 | Gate B memory profile | Recorded supplied Cloud 50k run and isolated Windows baseline by stage/per-column; identified parser intermediates, retained import copies, and over-wide DataFrame; Gate B remains unchecked | docs: record 50k memory profile |
 | 2026-12-20 | GATE E tooling preparation | Added one-call smoke checks for both models, consent-gated Settings check, FakeProvider recording dry-run, metadata and rejected-output preservation; environment model configuration supported; Ruff clean, 296 fast tests pass; no live Groq call; Gate E remains human-unverified | 6af9582, 047eca1, 205266d, 369801d, b14f2d8, 7fe950b, f12e288 |
 | 2026-12-20 | P13-5 | Added thesis-ready evaluation, regenerated v2/holdout tables, correlation matrix, FakeProvider evidence, local performance and official-source comparisons; 281 fast tests pass, Ruff clean | docs: add evaluation chapter |
 | 2026-12-20 | Navigation after unlock | Moved navigation to expanded sidebar, removed toolbar/header hiding, added all-page Overview fallback and unlock/AppTest/CSS regressions; 281 fast tests pass | fix(ui): keep navigation visible after unlock |
