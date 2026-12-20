@@ -20,6 +20,14 @@ python -m streamlit run app.py
 
 The optional passcode gate is disabled unless `APP_PASSCODE` is configured. AI is optional and disabled until the user consents; Groq credentials and model names are configured through Streamlit secrets, never committed files. Do not put real assessment data or credentials in fixtures, screenshots, logs, or prompts.
 
+## Enabling AI
+
+In Streamlit Cloud, add `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` under the app's Secrets settings. For local command-line tools, the same names can be provided as environment variables. Never save credentials in the repository or print them. Choose current model IDs from [Groq's Models page](https://console.groq.com/docs/models); model names are deliberately not hard-coded.
+
+AI stays off until a user checks **Send redacted evidence summaries to Groq** in Settings. The app sends bounded, redacted structured summaries and permitted read-only tool results with its fixed task/schema prompt; raw uploads and raw log lines are not sent. Use only data you are authorized to process.
+
+The connection button sends one small structured-output request to the main model. `python -m tools.groq_smoke_test` checks each configured model once and exits nonzero if either check fails; it does not retry a rate limit. Agent runs have a bounded call budget, and rate limits or timeouts can leave AI unavailable. `python -m tools.record_demo_agent_outputs --dry-run` exercises recording with FakeProvider and writes no file. A live recording requires the configured key and models; it stops at the first HTTP 429. Use `--force` only when intentionally replacing an existing `data/demo/recorded_agents.json`, then review accepted and rejected outputs before committing.
+
 ## Test
 
 ```powershell
