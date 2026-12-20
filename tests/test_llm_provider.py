@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import httpx
 import pytest
-from groq import APIStatusError, RateLimitError
+from groq import APITimeoutError, APIStatusError, RateLimitError
 from pydantic import BaseModel, ConfigDict
 
 from core.redaction import Redactor
@@ -15,6 +15,7 @@ from integrations.llm import (
     FakeProvider,
     GroqProvider,
     ProviderRateLimited,
+    ProviderTimedOut,
     RunBudget,
 )
 from integrations.llm.config import AIConfiguration
@@ -111,6 +112,24 @@ def test_groq_transport_can_fail_on_first_rate_limit_without_retrying():
             budget=RunBudget(max_calls=6),
         )
 
+    assert create.call_count == 1
+
+
+def test_groq_transport_maps_timeout_to_safe_failure_without_retry():
+    create = Mock(side_effect=APITimeoutError("timeout"))
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    client = GroqProvider("unused", client=sdk, max_rate_limit_retries=0)
+
+    with pytest.raises(ProviderTimedOut) as error:
+        client.complete(
+            model="test-model",
+            messages=[{"role": "user", "content": "test"}],
+            schema={"type": "object"},
+            estimated_tokens=1,
+            budget=RunBudget(max_calls=1),
+        )
+
+    assert str(error.value) == "AI request timed out"
     assert create.call_count == 1
 
 
