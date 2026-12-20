@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import httpx
 import pytest
-from groq import APITimeoutError, APIStatusError, RateLimitError
+from groq import APIStatusError, APITimeoutError, RateLimitError
 from pydantic import BaseModel, ConfigDict
 
 from core.redaction import Redactor
