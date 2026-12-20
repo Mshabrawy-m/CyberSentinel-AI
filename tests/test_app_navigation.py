@@ -1,3 +1,6 @@
+import ast
+from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
 PAGES = [
@@ -115,3 +118,64 @@ def test_every_navigation_page_renders_without_exceptions():
         if title == "Projects":
             assert len(app.download_button) == 1
             assert any("No project import history exists." in caption for caption in captions)
+
+
+def test_unlock_defaults_to_overview_and_every_page_remains_navigable():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.secrets["APP_PASSCODE"] = "test-passcode"
+    app.run(timeout=10)
+    assert [element.value for element in app.title] == ["Passcode required"]
+
+    app.text_input[0].set_value("test-passcode")
+    app.form_submit_button[0].click().run(timeout=10)
+
+    assert not app.exception
+    assert [element.value for element in app.title] == ["Overview"]
+    fallback_labels = {link.label for link in app.get("page_link")}
+    assert {
+        "Projects",
+        "Assets",
+        "Pentest",
+        "Vulnerabilities",
+        "SOC Logs",
+        "Detections",
+        "Alerts",
+        "Incidents",
+        "MITRE",
+        "Red-to-Blue",
+        "AI Agents",
+        "Reports",
+        "Settings",
+        "Audit Log",
+    }.issubset(fallback_labels)
+
+    for page_file, title, _purpose, _next_step in PAGES:
+        app.switch_page(page_file).run(timeout=10)
+        assert not app.exception, (page_file, [item.message for item in app.exception])
+        assert [element.value for element in app.title] == [title]
+
+
+def test_all_registered_pages_have_unique_explicit_url_paths():
+    app_source = Path(__file__).parents[1] / "app.py"
+    tree = ast.parse(app_source.read_text(encoding="utf-8"))
+    page_calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "st"
+        and node.func.attr == "Page"
+    ]
+    url_paths = [
+        keyword.value.value
+        for node in page_calls
+        for keyword in node.keywords
+        if keyword.arg == "url_path"
+        and isinstance(keyword.value, ast.Constant)
+        and isinstance(keyword.value.value, str)
+    ]
+
+    assert len(page_calls) == len(PAGES) == 15
+    assert len(url_paths) == 15
+    assert len(set(url_paths)) == 15
+    assert url_paths[0] == "overview"

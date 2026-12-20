@@ -21,6 +21,38 @@ page_header(
     "Check what evidence is available, what remains missing, and where visibility is limited.",
     key="overview",
 )
+with st.expander("Go to", expanded=False):
+    navigation_groups = {
+        "Assess": (
+            ("Projects", "ui/pages/projects.py"),
+            ("Assets", "ui/pages/assets.py"),
+            ("Pentest", "ui/pages/pentest.py"),
+            ("Vulnerabilities", "ui/pages/vulnerabilities.py"),
+        ),
+        "Detect": (
+            ("SOC Logs", "ui/pages/soc_logs.py"),
+            ("Detections", "ui/pages/detections.py"),
+            ("Alerts", "ui/pages/alerts.py"),
+            ("Incidents", "ui/pages/incidents.py"),
+        ),
+        "Analyze": (
+            ("MITRE", "ui/pages/mitre.py"),
+            ("Red-to-Blue", "ui/pages/red_to_blue.py"),
+            ("AI Agents", "ui/pages/ai_agents.py"),
+        ),
+        "Output": (
+            ("Reports", "ui/pages/reports.py"),
+            ("Settings", "ui/pages/settings.py"),
+            ("Audit Log", "ui/pages/audit_log.py"),
+        ),
+    }
+    columns = st.columns(len(navigation_groups))
+    for column, (group, links) in zip(columns, navigation_groups.items(), strict=True):
+        with column:
+            st.caption(group)
+            for label, page_path in links:
+                st.page_link(page_path, label=label)
+
 projects = session_repository(Project).list()
 if not projects:
     empty_state("No project exists. Create a project and define its authorized assets to begin.")

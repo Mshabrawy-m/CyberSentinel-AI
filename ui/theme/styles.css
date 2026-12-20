@@ -42,8 +42,6 @@ body,
   border-radius: 4px;
 }
 
-[data-testid="stToolbar"],
-[data-testid="stDecoration"],
 [data-testid="stDeployButton"],
 #MainMenu,
 footer {

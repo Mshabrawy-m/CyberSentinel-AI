@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 14 hardening | Last green code commit: P13-3 reports (Ruff clean; 278 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 12 | Phase: 14 hardening | Last green code commit: navigation fix (Ruff clean; 281 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
 **P13-5** — Write the evaluation chapter with metrics and Wazuh/Splunk comparison.
@@ -97,6 +97,7 @@ Day: 12 | Phase: 14 hardening | Last green code commit: P13-3 reports (Ruff clea
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-20 | Navigation after unlock | Moved navigation to expanded sidebar, removed toolbar/header hiding, added all-page Overview fallback and unlock/AppTest/CSS regressions; 281 fast tests pass | fix(ui): keep navigation visible after unlock |
 | 2026-12-18 | P13-3 | Added Full/Share-safe JSON, PDF, and per-table CSV downloads; 278 fast tests passed, Ruff clean; demo PDF 0.163 s / 174,443 bytes | feat(reports): add safe exports and page |
 | 2026-12-18 | P13-2 | Added escaped in-memory ReportLab PDFs and text-extraction tests; pypdf is dev-only | cdcc81d |
 | 2026-12-18 | P13-1 | Added deterministic report model, AI review labels, solution-based recommendations, and capped tables | bbd34b6 |
