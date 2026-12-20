@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 12 | Phase: 14 hardening | Last green code commit: navigation fix (Ruff clean; 281 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening | Last green code commit: e6e635a navigation fix (Ruff clean; 281 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**P13-5** — Write the evaluation chapter with metrics and Wazuh/Splunk comparison.
+**GATE E (human steps)** — Verify the AI workflow on the deployed app, then record evidence before creating `gate-e`.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -84,7 +84,7 @@ Day: 12 | Phase: 14 hardening | Last green code commit: navigation fix (Ruff cle
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32) — HUMAN VERIFICATION REQUIRED.** Verify the AI workflow before creating `gate-e`; splitting into agents 4–7 is stretch-only.
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
-- [x] P13-1 report data model · [x] P13-2 PDF (reportlab) · [x] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [ ] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
+- [x] P13-1 report data model · [x] P13-2 PDF (reportlab) · [x] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [x] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
 - [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
 
 ### Phase 14 — Hardening backlog (requested order)
@@ -93,10 +93,12 @@ Day: 12 | Phase: 14 hardening | Last green code commit: navigation fix (Ruff cle
 - [x] M01 — Two-session AppTest proves project and asset data stay isolated.
 - [x] P13-1..P13-3 — Report data model, PDF, and CSV/JSON exports.
 - [x] P13-4 — Security review and mitigation for imported, unauthenticated approvals.
-- [ ] P13-5..P13-8 — Evaluation chapter; full regression/resource test; Cloud acceptance; demo rehearsal/video.
+- [x] P13-5 — Evaluation chapter with regenerated v2 and independent holdout metrics.
+- [ ] P13-6..P13-8 — Full regression/resource test; Cloud acceptance; demo rehearsal/video.
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-20 | P13-5 | Added thesis-ready evaluation, regenerated v2/holdout tables, correlation matrix, FakeProvider evidence, local performance and official-source comparisons; 281 fast tests pass, Ruff clean | docs: add evaluation chapter |
 | 2026-12-20 | Navigation after unlock | Moved navigation to expanded sidebar, removed toolbar/header hiding, added all-page Overview fallback and unlock/AppTest/CSS regressions; 281 fast tests pass | fix(ui): keep navigation visible after unlock |
 | 2026-12-18 | P13-3 | Added Full/Share-safe JSON, PDF, and per-table CSV downloads; 278 fast tests passed, Ruff clean; demo PDF 0.163 s / 174,443 bytes | feat(reports): add safe exports and page |
 | 2026-12-18 | P13-2 | Added escaped in-memory ReportLab PDFs and text-extraction tests; pypdf is dev-only | cdcc81d |
