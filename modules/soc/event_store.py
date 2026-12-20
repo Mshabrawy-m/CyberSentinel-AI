@@ -102,7 +102,8 @@ class EventStore:
         for column in ("src_ip", "dest_ip"):
             if column in frame:
                 frame[column] = frame[column].astype("string")
-        _categorize_repeated_text(frame)
+        if columns is not None:
+            _categorize_repeated_text(frame)
         return frame
 
     def retag_asset(self, project_id: str, asset_id: str, tester_ips: set[str]) -> int:
