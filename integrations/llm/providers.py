@@ -2,6 +2,7 @@
 
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -36,6 +37,9 @@ class ProviderTokenUsage:
     estimated: bool = False
 
 
+FakeResponse = str | Exception | Callable[[list[dict[str, str]], dict[str, Any]], str]
+
+
 @dataclass
 class RunBudget:
     max_calls: int = 6
@@ -67,7 +71,7 @@ class Provider(Protocol):
 class FakeProvider:
     """Return scripted text without network access."""
 
-    def __init__(self, responses: list[str | Exception]) -> None:
+    def __init__(self, responses: list[FakeResponse]) -> None:
         self.responses = iter(responses)
         self.requests: list[list[dict[str, str]]] = []
         self.last_usage: ProviderTokenUsage | None = None
@@ -85,6 +89,8 @@ class FakeProvider:
             raise ProviderUnavailable("AI unavailable") from exc
         if isinstance(response, Exception):
             raise response
+        if callable(response):
+            response = response(messages, schema)
         self.last_usage = ProviderTokenUsage(
             prompt_tokens=estimated_tokens,
             completion_tokens=(len(response) + 3) // 4,

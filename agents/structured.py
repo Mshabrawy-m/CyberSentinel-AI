@@ -39,6 +39,8 @@ class AgentOutcome(Generic[OutputT]):
     evidence_ids: tuple[str, ...]
     prompt_hash: str
     input_tokens: int
+    candidate_output: OutputT | None = None
+    failure_code: str | None = None
 
 
 class StructuredAgent(Generic[OutputT]):
@@ -72,6 +74,7 @@ class StructuredAgent(Generic[OutputT]):
         supplied_ids = set(response.evidence_ids)
         flags: list[str] = []
         output = response.output
+        candidate_output = output
         status = "failed"
         if output is None:
             flags.append("ai_unavailable")
@@ -136,6 +139,7 @@ class StructuredAgent(Generic[OutputT]):
             run_id=run_id, status=status, output=output, flags=tuple(flags),
             evidence_ids=response.evidence_ids, prompt_hash=response.prompt_hash,
             input_tokens=response.input_tokens,
+            candidate_output=candidate_output, failure_code=response.failure_code,
         )
 
     def _rejection_reason(

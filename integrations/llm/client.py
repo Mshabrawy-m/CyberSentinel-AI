@@ -9,7 +9,13 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from core.redaction import Redactor
-from integrations.llm.providers import Provider, ProviderUnavailable, RunBudget
+from integrations.llm.providers import (
+    Provider,
+    ProviderRateLimited,
+    ProviderTimedOut,
+    ProviderUnavailable,
+    RunBudget,
+)
 
 OutputT = TypeVar("OutputT", bound=BaseModel)
 INPUT_TOKEN_LIMIT = 4_000
@@ -36,6 +42,7 @@ class AIResult(Generic[OutputT]):
     prompt_hash: str
     input_tokens: int
     evidence_ids: tuple[str, ...]
+    failure_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,9 +91,18 @@ class AIClient:
             json.dumps({"model": model, "messages": messages}, sort_keys=True).encode()
         ).hexdigest()
         ids = tuple(item["id"] for item in payload["evidence"])
-        unavailable = AIResult(None, "AI unavailable", prompt_hash, tokens, ids)
         if tokens > INPUT_TOKEN_LIMIT or not model.strip():
-            return unavailable
+            return AIResult(
+                None,
+                "AI unavailable",
+                prompt_hash,
+                tokens,
+                ids,
+                "input_limit" if tokens > INPUT_TOKEN_LIMIT else "model_not_configured",
+            )
+        unavailable = AIResult(
+            None, "AI unavailable", prompt_hash, tokens, ids, "invalid_json"
+        )
         cached = self._cache.get(prompt_hash)
         if cached is not None and isinstance(cached, output_type):
             return AIResult(cached, "completed", prompt_hash, tokens, ids)
@@ -104,8 +120,12 @@ class AIClient:
                 output = output_type.model_validate_json(raw)
             except ValidationError:
                 continue
+            except ProviderRateLimited:
+                return AIResult(None, "AI unavailable", prompt_hash, tokens, ids, "rate_limited")
+            except ProviderTimedOut:
+                return AIResult(None, "AI unavailable", prompt_hash, tokens, ids, "timeout")
             except ProviderUnavailable:
-                return unavailable
+                return AIResult(None, "AI unavailable", prompt_hash, tokens, ids, "unavailable")
             self._cache[prompt_hash] = output
             return AIResult(output, "completed", prompt_hash, tokens, ids)
         return unavailable
