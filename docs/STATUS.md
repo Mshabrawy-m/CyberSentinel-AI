@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit: 205266d (Ruff clean; 296 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit: f12e288 (Ruff clean; 296 fast tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
 **GATE E (human steps)** — Configure Groq, use Settings to verify the consent-gated AI connection, then record deployed-app evidence before creating `gate-e`.
@@ -99,7 +99,7 @@ Day: 14 | Phase: 14 hardening (GATE E tooling prepared) | Last green code commit
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
-| 2026-12-20 | GATE E tooling preparation | Added one-call smoke checks for both models, consent-gated Settings check, FakeProvider recording dry-run, metadata and rejected-output preservation; Ruff clean, 296 fast tests pass; no live Groq call; Gate E remains human-unverified | 6af9582, 047eca1, 205266d, 369801d, b14f2d8 |
+| 2026-12-20 | GATE E tooling preparation | Added one-call smoke checks for both models, consent-gated Settings check, FakeProvider recording dry-run, metadata and rejected-output preservation; environment model configuration supported; Ruff clean, 296 fast tests pass; no live Groq call; Gate E remains human-unverified | 6af9582, 047eca1, 205266d, 369801d, b14f2d8, 7fe950b, f12e288 |
 | 2026-12-20 | P13-5 | Added thesis-ready evaluation, regenerated v2/holdout tables, correlation matrix, FakeProvider evidence, local performance and official-source comparisons; 281 fast tests pass, Ruff clean | docs: add evaluation chapter |
 | 2026-12-20 | Navigation after unlock | Moved navigation to expanded sidebar, removed toolbar/header hiding, added all-page Overview fallback and unlock/AppTest/CSS regressions; 281 fast tests pass | fix(ui): keep navigation visible after unlock |
 | 2026-12-18 | P13-3 | Added Full/Share-safe JSON, PDF, and per-table CSV downloads; 278 fast tests passed, Ruff clean; demo PDF 0.163 s / 174,443 bytes | feat(reports): add safe exports and page |
