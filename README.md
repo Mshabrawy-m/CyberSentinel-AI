@@ -23,11 +23,13 @@ python -m streamlit run app.py
 
 In the app, use **Projects → Load demo dataset** for a clearly labeled synthetic walkthrough. To test imports, use only data you are authorized to process.
 
-## Secrets and AI
+## Secrets
 
-Never commit credentials or put them in fixtures, screenshots, logs, prompts, or bundles. Configure the optional `APP_PASSCODE` and, for AI, `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` through Streamlit secrets or environment variables. For local Streamlit secrets, keep `.streamlit/secrets.toml` private and untracked; `.env` files are also private and ignored.
+Never commit credentials or put them in fixtures, screenshots, logs, prompts, or bundles. Configure the optional `APP_PASSCODE` through Streamlit secrets. For local Streamlit secrets, keep `.streamlit/secrets.toml` private and untracked; `.env` files are also private and ignored.
 
-Choose model IDs from [Groq's Models page](https://console.groq.com/docs/models). AI remains off until the user consents. Only bounded, redacted summaries and permitted read-only tool results may be sent; raw uploads and raw log lines are not sent. Review every generated result before including it in a report. Rate limits and model availability vary by account; see [ADR-001](docs/ADR-001-platform-limits.md).
+## Enabling AI
+
+Configure `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` through Streamlit secrets or environment variables. Choose model IDs from [Groq's Models page](https://console.groq.com/docs/models). AI remains off until the user consents. Only bounded, redacted summaries and permitted read-only tool results may be sent; raw uploads and raw log lines are not sent. Review every generated result before including it in a report. Rate limits and model availability vary by account; see [ADR-001](docs/ADR-001-platform-limits.md).
 
 ## Tests and preflight
 
