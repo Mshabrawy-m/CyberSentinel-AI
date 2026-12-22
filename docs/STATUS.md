@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code commit: 50k project-cap commit (Ruff clean; 300 fast tests passed) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code commit: 561aec6 (Ruff clean; 305 fast tests passed at 71dc7bf) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Validate real ZAP evidence and re-run the 50,000-row Cloud diagnostic after deployment; then human-verify the gate before creating `gate-b`.
+**GATE B (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate real Nmap/ZAP samples, run Diagnostics twice after deployment, record memory, then human-verify the gate. Create no gate tag before verification.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -100,6 +100,10 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-22 | STATUS handoff | Removed the stale slow-test blocker (ADR-001 isolated median 18.236 s), retained remaining blockers, and set NEXT ACTION to the Gate B human checklist; Ruff clean, 305 fast tests pass | docs: set Gate B acceptance next action |
+| 2026-12-22 | Defense demo script | Added a timed seven-minute synthetic-evidence walkthrough, evidence/approval honesty points, evaluation-only Q&A numbers, and Cloud/Groq fallback | docs: add seven-minute defense demo script |
+| 2026-12-22 | Cloud acceptance checklist | Added exact deployed-app paths for Gates B/C/D/E and Gate 7, full workflow/restart checks, twice-run diagnostics table, and the agreed memory-cap decision rule | docs: add Cloud acceptance checklist |
+| 2026-12-22 | Push preflight | Added single-command PASS/FAIL checks for quality, secret patterns, configuration, pins, ignore rules, gate tags, and clean published branch; five pure-check tests pass | chore: add repository preflight checks |
 | 2026-12-20 | 50k project event cap | Lowered unique normalized events per project to 50k, kept the separate 100k per-import parser bound, updated the UI message, README, ADR and project instructions; Ruff clean, 300 fast tests pass | perf(soc): cap project events at 50k |
 | 2026-12-20 | Categorical detection compatibility | Fixed URI normalization order after AppTest exposed categorical `fillna` failure and preserved legacy mutable string dtypes for other consumers; 11 affected AppTests pass, final fast suite 300 pass, Ruff clean | 424b7a9, 3463f24 |
 | 2026-12-20 | Parse-to-detection memory optimization | Streamed CLF decode, bounded repeated strings, projected/categorized detection columns, released parser copies before detection, added Windows RSS and bounded caches; local 50k peak 408.0 MiB vs 466.9 MiB baseline | 8209ec2 |
@@ -202,7 +206,6 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 ## Blockers / known issues
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 - Known issue: ZAP real export pending, due before GATE C.
-- Slow 50k CLF test exceeded its 30-second budget in the Windows audit environment (58.789 s, 208.9 MiB peak).
 - Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
