@@ -51,6 +51,6 @@ The preflight run passed Ruff, fast pytest, `pip check`, tracked-file secret-pat
 
 - Validation against a real ZAP export remains pending.
 - Live Groq behavior and metrics remain pending human Gate E testing; these tests use FakeProvider.
-- Post-optimization Streamlit Cloud memory measurements remain pending; local measurements are not Cloud limits.
+- Two post-optimization Cloud diagnostics were supplied by the human and recorded in ADR-001; they are observations, not a verified provider memory limit.
 - Browser visual review is manual and has not been performed by AppTest.
 - Synthetic data and a small authored holdout do not establish real-world detection performance; see [EVALUATION.md](EVALUATION.md).

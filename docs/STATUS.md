@@ -7,19 +7,19 @@
 - If things get confusing, `git log --oneline` plus the latest Handoff block here are the reference.
 
 ## Human reminders (assistant must repeat these at every gate)
-1. Validate parsers against real Nmap/ZAP exports (`tests/fixtures/pentest/real/`) — DUE BEFORE GATE B.
-2. Real Apache/Nginx log sample for CLF parser (`tests/fixtures/logs/real/`) — recommended before GATE B.
+1. Validate the ZAP parser against a real export (`tests/fixtures/pentest/real/`) before GATE C; Nmap sample checks passed, but the attempted external scan found no hosts.
+2. A real Apache/Nginx log sample (`tests/fixtures/logs/real/`) remains recommended; it was not a Gate B acceptance condition.
 3. Record deployed Streamlit URL in Snapshot; check GitHub Actions is green after every push.
-4. Re-check Streamlit Cloud memory after Gate B and Gate C.
+4. Treat Cloud RSS readings as observations, not the provider's limit; repeat at Gate 7 if requested.
 
 ## RESUME PROMPT (paste into a new agent chat)
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code commit: 260361c (Ruff clean; 310 full-suite tests pass; preflight passed) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: 7d55e95 (Ruff clean; 316 full-suite tests pass in 119.54 s, including slow tests; preflight to run before gate-b tag) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; tag follows preflight)
 
 ## NEXT ACTION
-**GATE B (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate real Nmap/ZAP samples, run Diagnostics twice after deployment, record memory, then human-verify the gate. Create no gate tag before verification.
+**GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off. Human-verify before creating `gate-c`.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -53,7 +53,7 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 - [x] P6-1 CVE extraction · [x] P6-2 CVSS 3.1 calculator (+reference vectors) · [x] P6-3 priority score + breakdown · [x] P6-4 lifecycle · [x] P6-5 vulnerability pages
 ### Phase 7 — SOC ingestion (D14–18)
 - [x] P7-1 CLF parser · [x] P7-2 CSV/JSON · [x] P7-3 auth.log · [x] P7-4 UTC normalization + tz flags · [x] P7-5 invalid-row report · [x] P7-6 batching/limits/dedup · [x] P7-7 asset binding + tester-IP tagging
-- [ ] **GATE B (D18) — HUMAN VERIFICATION REQUIRED.** Verify real Nmap/ZAP samples and Cloud memory before creating `gate-b`.
+- [x] **GATE B (D18) — HUMAN VERIFIED.** Cloud measurements, upload rejection, and bundle reboot round trip were supplied by the human; the 50,000-event cap remains.
 - Gate B automation evidence:
   - [x] `git status -sb` and `git log origin/main..HEAD --oneline` checked; local branch was 42 commits ahead of `origin/main` before this task.
   - [x] `git push origin main` succeeded (`9aa3178..ca8a8e3`); initial sandbox DNS failure was resolved by retrying with network authorization.
@@ -66,8 +66,12 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
   - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
   - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
   - [x] Pre-optimization Cloud memory evidence recorded in ADR-001 from the human-supplied 50,000-row run: parse 5.994 s, detection 0.956 s, 0 alerts; RSS 293,232 KiB before, 673,888 KiB after detection/peak, 652,384 KiB after cleanup.
-  - [ ] Re-run the 50,000-row Cloud diagnostic after the local memory changes are deployed; Gate B remains unchecked pending human verification.
-  - [ ] Gate B human verification remains pending. Unverified `gate-b`, `gate-c`, and `gate-d` tags were deleted; only `gate-a` remains verified. Create gate tags only after human verification.
+  - [x] Post-optimization Cloud run 1 (fresh): RSS before 200,800 KiB; after detection/peak 565,556 KiB; after cleanup 506,332 KiB; parse 5.597 s; detection 1.006 s; 0 alerts.
+  - [x] Post-optimization Cloud run 2 (demo already loaded): RSS before 508,720 KiB; after detection/peak 788,280 KiB; after cleanup 690,552 KiB; parse 5.804 s; detection 1.002 s; 0 alerts.
+  - [x] Human confirmed 24.5 MB upload was rejected with a clear 20.0 MB limit message.
+  - [x] Human confirmed bundle export -> app reboot -> import restored identical counts.
+  - [x] Decision: run 2 peaked at about 769.8 MiB, within the 600-800 MiB band but close to the internal target; keep the 50,000-event cap. Cloud upper limit remains unknown.
+  - [x] Gate B human verification is complete; policy is to create/push `gate-b` only after a passing preflight. `gate-c` and `gate-d` remain absent and human-only.
 ### Phase 8 — Detection (D17–21)
 - [x] P8-1 rule schema + YAML loader · [x] P8-2 engine (threshold/window/group_by) · [x] P8-3 R001–R012 · [x] P8-4 replay/determinism test · [x] P8-5 precision/recall on labels · [x] P8-6 scenario-based labeled dataset v2 and meaningful evaluation
 - [x] P8-7 Independent labeled detection holdout and per-rule evaluation (147 events; 2 R004 misses; no false positives)
@@ -96,10 +100,15 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 - [x] P13-1..P13-3 — Report data model, PDF, and CSV/JSON exports.
 - [x] P13-4 — Security review and mitigation for imported, unauthenticated approvals.
 - [x] P13-5 — Evaluation chapter with regenerated v2 and independent holdout metrics.
-- [ ] P13-6..P13-8 — Full regression/resource test; Cloud acceptance; demo rehearsal/video.
+- [x] P13-6 — Full regression/resource test.
+- [ ] P13-7 — Cloud acceptance (Gate 7).
+- [ ] P13-8 — Demo rehearsal and backup video.
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-22 | Gate B Cloud evidence | Recorded the two human-supplied post-optimization runs and retained the 50k cap because the second peak was 769.8 MiB | 99fc4c5 |
+| 2026-12-22 | Gate B human verification | Marked verified from the human's yes/no acceptance results; upload rejection and bundle reboot round trip passed; real ZAP export deferred to Gate C | docs: verify Gate B with Cloud evidence |
+| 2026-12-22 | Best-effort memory release | Added GC/glibc trim after imports and detection, Diagnostics RSS-after-trim output, and call-site/resource regressions; full suite 316 passed in 119.54 s, Ruff clean | 7d55e95 |
 | 2026-12-22 | P13-6 full regression | 310 tests pass in 128.48 s including slow tests; 87.2% source coverage (307 fast tests); 50k resource/AppTest page-state regressions pass with a 192 MiB RSS variance margin; Ruff, pip check, and 10/10 preflight checks pass; report in TEST_REPORT.md | 260361c |
 | 2026-12-22 | STATUS handoff | Removed the stale slow-test blocker (ADR-001 isolated median 18.236 s), retained remaining blockers, and set NEXT ACTION to the Gate B human checklist; Ruff clean, 305 fast tests pass | docs: set Gate B acceptance next action |
 | 2026-12-22 | Preflight command validation | Fixed direct `python tools/preflight.py` execution; all 10 checks pass, 305 fast tests pass, secret scan reported only informational header-only PEM references by file/count | 91efab1 |
