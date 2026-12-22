@@ -8,12 +8,20 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.preflight_checks import (
-    gate_is_human_verified,
-    requirements_are_pinned,
-    scan_secret_patterns,
-    streamlit_config_is_sane,
-)
+if __package__:
+    from tools.preflight_checks import (
+        gate_is_human_verified,
+        requirements_are_pinned,
+        scan_secret_patterns,
+        streamlit_config_is_sane,
+    )
+else:
+    from preflight_checks import (
+        gate_is_human_verified,
+        requirements_are_pinned,
+        scan_secret_patterns,
+        streamlit_config_is_sane,
+    )
 
 _SENSITIVE_PATHS = {".env", ".streamlit/secrets.toml"}
 _GATE_TAGS = ("gate-b", "gate-c", "gate-d", "gate-e")
