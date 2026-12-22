@@ -1,7 +1,10 @@
 import ast
+import re
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
+
+from core.models import CorrelationState
 
 PAGES = [
     (
@@ -99,6 +102,75 @@ PAGES = [
 ]
 DATA_BANNER = "Data is not saved on the server. Export your project bundle."
 SAFETY_BANNER = "Use synthetic or sanitized data only."
+_VISUAL_MARKERS = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_SUCCESS_CLAIMS = re.compile(r"\b(?:exploited|attack succeeded)\b", re.IGNORECASE)
+_VISIBLE_COLLECTIONS = (
+    "button",
+    "caption",
+    "checkbox",
+    "code",
+    "dataframe",
+    "download_button",
+    "error",
+    "header",
+    "html",
+    "info",
+    "json",
+    "link_button",
+    "markdown",
+    "metric",
+    "page_link",
+    "radio",
+    "selectbox",
+    "status",
+    "subheader",
+    "success",
+    "table",
+    "text",
+    "title",
+    "warning",
+)
+
+
+def _rendered_text(app):
+    rendered = []
+    for collection_name in _VISIBLE_COLLECTIONS:
+        for element in getattr(app, collection_name):
+            value = getattr(element, "value", None)
+            label = getattr(element, "label", None)
+            if value is not None:
+                rendered.append(str(value))
+            if isinstance(label, str):
+                rendered.append(label)
+    return "\n".join(rendered)
+
+
+def _assert_honest_render(app):
+    rendered = _rendered_text(app)
+    assert not _VISUAL_MARKERS.search(rendered)
+    assert "gradient" not in rendered.lower()
+
+    if _SUCCESS_CLAIMS.search(rendered):
+        repository = app.session_state.get(
+            "core.repository.core.models.entities.Correlation"
+        )
+        correlations = repository.list() if repository is not None else []
+        assert any(
+            item.state == CorrelationState.CONFIRMED and item.analyst_approved
+            for item in correlations
+        )
+
+
+def _smoke_all_pages(app):
+    for page_file, title, _purpose, _next_step in PAGES:
+        app.switch_page(page_file).run(timeout=15)
+        assert not app.exception, (page_file, [item.message for item in app.exception])
+        assert [element.value for element in app.title] == [title]
+        assert DATA_BANNER in [element.value for element in app.caption]
+        assert SAFETY_BANNER in [element.value for element in app.caption]
+        if title == "AI Agents":
+            assert any(item.value.startswith("AI is off.") for item in app.info)
+        _assert_honest_render(app)
 
 
 def test_every_navigation_page_renders_without_exceptions():
@@ -107,17 +179,44 @@ def test_every_navigation_page_renders_without_exceptions():
     assert not app.exception
 
     for page_file, title, purpose, next_step in PAGES:
-        app.switch_page(page_file).run(timeout=10)
-        assert not app.exception
+        app.switch_page(page_file).run(timeout=15)
+        assert not app.exception, (page_file, [item.message for item in app.exception])
         assert [element.value for element in app.title] == [title]
         captions = [element.value for element in app.caption]
         assert purpose in captions
         assert next_step in captions
         assert DATA_BANNER in captions
         assert SAFETY_BANNER in captions
+        _assert_honest_render(app)
         if title == "Projects":
             assert len(app.download_button) == 1
             assert any("No project import history exists." in caption for caption in captions)
+
+
+def test_every_navigation_page_renders_with_demo_data():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.switch_page("ui/pages/projects.py").run(timeout=10)
+    app.button(key="projects-load-demo").click().run(timeout=20)
+    assert not app.exception
+    assert any("Loaded clearly labeled synthetic demo data" in item.value for item in app.success)
+
+    _smoke_all_pages(app)
+
+
+def test_every_navigation_page_renders_after_invalid_bundle_error():
+    app = AppTest.from_file("../app.py").run(timeout=10)
+    app.switch_page("ui/pages/projects.py").run(timeout=10)
+    app.button(key="projects-load-demo").click().run(timeout=20)
+    assert not app.exception
+
+    app.file_uploader(key="bundle-upload").upload("invalid.json", b"not a project bundle").run(
+        timeout=10
+    )
+    app.button(key="bundle-import").click().run(timeout=15)
+    assert not app.exception
+    assert any("Bundle was not imported" in item.value for item in app.error)
+
+    _smoke_all_pages(app)
 
 
 def test_unlock_defaults_to_overview_and_every_page_remains_navigable():
