@@ -36,7 +36,16 @@ python -m pytest -q -m "not slow"
 python -m pytest -q -m slow
 ```
 
-The slow CLF throughput test currently exceeds its 30-second budget on the audited Windows environment; see [AUDIT_REPORT.md](docs/AUDIT_REPORT.md).
+The isolated slow CLF test median was below its 30-second budget; a slower loaded run is documented as machine variance in [ADR-001](docs/ADR-001-platform-limits.md).
+
+Before every push, run the consolidated repository checks:
+
+```powershell
+python tools/preflight.py
+```
+
+It exits non-zero if any preflight fails and reports only PASS/FAIL checks and
+per-file match counts; a private-key header without a body is informational.
 
 ## Deploy
 
