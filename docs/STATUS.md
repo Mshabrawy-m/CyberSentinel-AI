@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code commit: 91efab1 (Ruff clean; 305 fast tests and 5 preflight unit tests pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
+Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code commit: f00d2a9 (Ruff clean; 310 full-suite tests pass; preflight passed) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: gate-a (human verified)
 
 ## NEXT ACTION
 **GATE B (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate real Nmap/ZAP samples, run Diagnostics twice after deployment, record memory, then human-verify the gate. Create no gate tag before verification.
@@ -86,7 +86,7 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32) — HUMAN VERIFICATION REQUIRED.** Verify the AI workflow before creating `gate-e`; splitting into agents 4–7 is stretch-only.
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
-- [x] P13-1 report data model · [x] P13-2 PDF (reportlab) · [x] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [x] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [ ] P13-6 full regression + AppTest e2e + resource test
+- [x] P13-1 report data model · [x] P13-2 PDF (reportlab) · [x] P13-3 CSV/JSON export · [x] P13-4 upload+prompt-injection security review and SEC-01 mitigation · [x] P13-5 evaluation chapter (metrics, Wazuh/Splunk comparison) · [x] P13-6 full regression + AppTest e2e + resource test
 - [ ] P13-7 Cloud acceptance (Gate 7) D34 · [ ] P13-8 demo rehearsal + backup video D35
 
 ### Phase 14 — Hardening backlog (requested order)
@@ -100,6 +100,7 @@ Day: 14 | Phase: 14 hardening (GATE B human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-22 | P13-6 full regression | 310 tests pass in 117.74 s including slow tests; 87.2% source coverage (307 fast tests); 50k resource/AppTest page-state regressions pass; Ruff, pip check, and 10/10 preflight checks pass; report in TEST_REPORT.md | f00d2a9 |
 | 2026-12-22 | STATUS handoff | Removed the stale slow-test blocker (ADR-001 isolated median 18.236 s), retained remaining blockers, and set NEXT ACTION to the Gate B human checklist; Ruff clean, 305 fast tests pass | docs: set Gate B acceptance next action |
 | 2026-12-22 | Preflight command validation | Fixed direct `python tools/preflight.py` execution; all 10 checks pass, 305 fast tests pass, secret scan reported only informational header-only PEM references by file/count | 91efab1 |
 | 2026-12-22 | Defense demo script | Added a timed seven-minute synthetic-evidence walkthrough, evidence/approval honesty points, evaluation-only Q&A numbers, and Cloud/Groq fallback | docs: add seven-minute defense demo script |
