@@ -1,8 +1,16 @@
 # CyberSentinel AI
 
-A Streamlit workspace for importing authorized pentest reports and security logs, reviewing deterministic detections, correlating evidence, and optionally using evidence-grounded AI agents.
+CyberSentinel AI is a Streamlit workspace for importing authorized pentest reports and security logs, reviewing deterministic detections, correlating evidence, and preparing traceable reports. Optional AI analysis is grounded in redacted evidence and requires explicit consent and human review.
 
-## Set up locally
+## What it is—and is not
+
+- It is an evidence-review and demonstration tool, not a SIEM or a replacement for incident-response tooling.
+- It imports assessment reports; it does not scan targets, exploit vulnerabilities, block traffic, or guarantee detection.
+- Detection and correlation scores are heuristics, not probabilities. A **Confirmed** result requires direct evidence and analyst approval.
+- Included demo data is synthetic and self-authored. Evaluation on it is a sanity check, not proof of real-world effectiveness.
+- Live Groq analysis is optional. The application remains usable with AI off.
+
+## Quick start
 
 Requires Python 3.12.
 
@@ -10,51 +18,54 @@ Requires Python 3.12.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-dev.txt
-```
-
-## Run
-
-```powershell
 python -m streamlit run app.py
 ```
 
-The optional passcode gate is disabled unless `APP_PASSCODE` is configured. AI is optional and disabled until the user consents; Groq credentials and model names are configured through Streamlit secrets, never committed files. Do not put real assessment data or credentials in fixtures, screenshots, logs, or prompts.
+In the app, use **Projects → Load demo dataset** for a clearly labeled synthetic walkthrough. To test imports, use only data you are authorized to process.
 
-## Enabling AI
+## Secrets and AI
 
-In Streamlit Cloud, add `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` under the app's Secrets settings. For local command-line tools, the same names can be provided as environment variables. Never save credentials in the repository or print them. Choose current model IDs from [Groq's Models page](https://console.groq.com/docs/models); model names are deliberately not hard-coded.
+Never commit credentials or put them in fixtures, screenshots, logs, prompts, or bundles. Configure the optional `APP_PASSCODE` and, for AI, `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` through Streamlit secrets or environment variables. For local Streamlit secrets, keep `.streamlit/secrets.toml` private and untracked; `.env` files are also private and ignored.
 
-AI stays off until a user checks **Send redacted evidence summaries to Groq** in Settings. The app sends bounded, redacted structured summaries and permitted read-only tool results with its fixed task/schema prompt; raw uploads and raw log lines are not sent. Use only data you are authorized to process.
+Choose model IDs from [Groq's Models page](https://console.groq.com/docs/models). AI remains off until the user consents. Only bounded, redacted summaries and permitted read-only tool results may be sent; raw uploads and raw log lines are not sent. Review every generated result before including it in a report. Rate limits and model availability vary by account; see [ADR-001](docs/ADR-001-platform-limits.md).
 
-The connection button sends one small structured-output request to the main model. `python -m tools.groq_smoke_test` checks each configured model once and exits nonzero if either check fails; it does not retry a rate limit. Agent runs have a bounded call budget, and rate limits or timeouts can leave AI unavailable. `python -m tools.record_demo_agent_outputs --dry-run` exercises recording with FakeProvider and writes no file. A live recording requires the configured key and models; it stops at the first HTTP 429. Use `--force` only when intentionally replacing an existing `data/demo/recorded_agents.json`, then review accepted and rejected outputs before committing.
-
-## Test
+## Tests and preflight
 
 ```powershell
 python -m ruff check .
 python -m pytest -q -m "not slow"
-python -m pytest -q -m slow
-```
-
-The isolated slow CLF test median was below its 30-second budget; a slower loaded run is documented as machine variance in [ADR-001](docs/ADR-001-platform-limits.md).
-
-Before every push, run the consolidated repository checks:
-
-```powershell
+python -m pytest -q
 python tools/preflight.py
 ```
 
-It exits non-zero if any preflight fails and reports only PASS/FAIL checks and
-per-file match counts; a private-key header without a body is informational.
+Run the preflight on a clean, synchronized `main` before each push. It checks lint/tests, dependency health and pins, tracked-file secret patterns, Streamlit navigation configuration, ignored secret-file status, gate tags, and branch/worktree status. Its report contains check results and secret match counts only.
 
 ## Deploy
 
-Deploy the GitHub `main` branch to Streamlit Community Cloud and select Python 3.12. Runtime dependencies are pinned in `requirements.txt`; the upload cap is 20 MB in `.streamlit/config.toml`. Configure secrets in the Cloud app settings. The repository workflow runs Ruff and the fast test suite on pushes and pull requests.
+Deploy the GitHub `main` branch to Streamlit Community Cloud, select Python 3.12, and configure secrets in the app's Secrets settings. Runtime dependencies are pinned in `requirements.txt`; the upload limit is 20 MiB in `.streamlit/config.toml`. The GitHub Actions workflow runs Ruff and the fast test suite.
 
-## Data, secrets, and limitations
+## Limits and known gaps
 
-Session data is in memory and is not durable across Cloud restarts. Export a Project Bundle to retain work; protect bundle files as sensitive data. Bundle hashes detect accidental changes but are not signatures, so imported audit history is not proof of authenticity. Use synthetic or sanitized data only.
+- Session data is held in memory and is lost when the app restarts. Export a Project Bundle to preserve work; protect it as sensitive data. Its SHA-256 detects accidental changes but is not an authenticity signature, and imported audit history is labeled unverified.
+- The project cap is 50,000 unique normalized events; a single import is separately bounded at 100,000 rows. File upload is capped at 20 MiB. These application limits do not establish the Cloud account's memory allocation.
+- A human-supplied pre-optimization Cloud diagnostic for 50,000 benign synthetic CLF rows measured 673,888 KiB peak RSS and 652,384 KiB after cleanup. After local optimization, the corresponding local run measured 408.0 MiB peak and 169.8 MiB after cleanup; a post-optimization Cloud remeasurement is pending. See [ADR-001](docs/ADR-001-platform-limits.md) and [the acceptance checklist](docs/CLOUD_ACCEPTANCE_CHECKLIST.md).
+- Real ZAP export validation, live Groq evaluation, deployed Cloud memory acceptance, and the final visual review remain pending. Current evaluation results and their scope are in [EVALUATION.md](docs/EVALUATION.md).
 
-The SOC event store has a hard cap of 50,000 unique normalized events per project. Imports that exceed the remaining project capacity are rejected atomically. The parser's separate per-import row bound remains 100,000; the project cap is an application safety limit, not a Cloud quota. This cap is conservative because a human-supplied 50,000-row Cloud diagnostic reached 673,888 KiB peak RSS and retained 652,384 KiB after cleanup; see [ADR-001](docs/ADR-001-platform-limits.md).
+## Screenshots
 
-The Reports page does not yet provide full project PDF/CSV/JSON exports. Cloud memory acceptance and a real ZAP export are still pending. AI is optional and its output requires human review.
+Capture these only after human visual review; no screenshots are included yet:
+
+- Overview: empty workspace and loaded demo with counts.
+- Pentest and SOC Logs: import preview and validation result.
+- Detections, Alerts, and Incidents: evidence-linked review flow.
+- Red-to-Blue: corroborated versus analyst-approved confirmed states.
+- Reports: Full and Share-safe export controls.
+- Settings: AI consent off and Diagnostics.
+
+## Bundled data and attribution
+
+The demo fixtures are generated synthetic data. The bundled Enterprise ATT&CK subset is derived from the official [MITRE ATT&CK STIX data](https://github.com/mitre-attack/attack-stix-data) and is subject to [MITRE's terms of use](https://attack.mitre.org/resources/terms-of-use/); retain its attribution and applicable license notices when redistributing it. No Loghub sample data is bundled. If Loghub data is added later, preserve the [Loghub license notice and citation requirements](https://github.com/logpai/loghub/blob/master/LICENSE); its terms are for research/academic use and are not an Apache-2.0 grant.
+
+## Architecture and status
+
+See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer and trust-boundary diagrams. Current completion, human gates, and next actions are tracked in [STATUS.md](docs/STATUS.md); gate status is human-verified only.
