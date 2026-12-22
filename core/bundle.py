@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from core.ids import stable_id
+from core.memory import release_memory
 from core.models import (
     AgentRun,
     Alert,
@@ -256,6 +257,7 @@ class ProjectBundleService:
                 details={"source_name": source_name[:255]},
             )
         )
+        release_memory()
         return data
 
 

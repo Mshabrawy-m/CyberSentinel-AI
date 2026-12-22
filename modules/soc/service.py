@@ -3,6 +3,7 @@
 from typing import Literal
 
 from core.ids import stable_id
+from core.memory import release_memory
 from core.models import Asset, AuditLog, LogFieldMapping, LogImportFormat, LogSourceType, Project
 from core.models.common import utc_now
 from core.repositories.protocol import Repository
@@ -178,6 +179,7 @@ class SocLogService:
                     "records_seen": str(result.counts.get("records_seen", 0)),
                 },
             )
+        release_memory()
         return committed
 
     def _record_audit(

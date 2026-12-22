@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from core.memory import release_memory
 from core.models import Alert, Project, SecurityEvent, Severity
 from core.repositories.session import session_repository
 from modules.detection import DetectionEngine, parse_ioc_list
@@ -125,6 +126,8 @@ else:
                 st.write(f"Evaluated {event_count:,} normalized events.")
                 status.update(label="Detection run complete", state="complete")
             st.session_state["detection.last_result"] = result
+            del frame
+            release_memory()
         except ValueError as exc:
             st.error(str(exc))
 

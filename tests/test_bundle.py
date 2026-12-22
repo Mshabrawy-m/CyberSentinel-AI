@@ -121,14 +121,20 @@ def seed_bundle_data(repositories: BundleRepositories) -> Project:
     return project
 
 
-def test_export_clear_and_import_preserves_counts_and_ids():
+def test_export_clear_and_import_preserves_counts_and_ids(monkeypatch):
     source = make_repositories()
     project = seed_bundle_data(source)
     raw = ProjectBundleService(source).export_bundle(project.id)
     assert b'"events"' not in raw
 
     destination = make_repositories()
+    cleanup_calls = []
+    monkeypatch.setattr(
+        "core.bundle.release_memory",
+        lambda: cleanup_calls.append("release"),
+    )
     imported = ProjectBundleService(destination).import_bundle(raw)
+    assert cleanup_calls == ["release"]
     assert imported.project.id == project.id
     assert {
         "projects": [record.id for record in destination.projects.list()],

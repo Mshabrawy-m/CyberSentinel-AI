@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.memory import release_memory
 from core.models import SecurityEvent
 from core.repositories.in_memory import InMemoryRepository
 from modules.detection import DetectionEngine
@@ -40,6 +41,7 @@ class LoadTestResult:
     rss_before: ProcessMemory | None
     rss_after_detection: ProcessMemory | None
     rss_after_cleanup: ProcessMemory | None
+    rss_after_trim: ProcessMemory | None
 
 
 def read_process_memory(path: Path | None = None) -> ProcessMemory | None:
@@ -126,7 +128,7 @@ def run_load_test(count: int = MAX_LOAD_TEST_ROWS) -> LoadTestResult:
         raise ValueError("Temporary EventStore exceeded its configured project row cap.")
     parsed_count = committed.imported
     del parsed, committed, raw
-    gc.collect()
+    release_memory()
     detection_started = time.perf_counter()
     rules = load_rules("data/rules")
     columns = DetectionEngine.required_event_columns(rules)
@@ -141,6 +143,8 @@ def run_load_test(count: int = MAX_LOAD_TEST_ROWS) -> LoadTestResult:
     del frame, result, rules, temporary_store, temporary_repository
     gc.collect()
     rss_after_cleanup = read_process_memory()
+    release_memory()
+    rss_after_trim = read_process_memory()
     return LoadTestResult(
         rows=count,
         parsed=parsed_count,
@@ -150,6 +154,7 @@ def run_load_test(count: int = MAX_LOAD_TEST_ROWS) -> LoadTestResult:
         rss_before=rss_before,
         rss_after_detection=rss_after_detection,
         rss_after_cleanup=rss_after_cleanup,
+        rss_after_trim=rss_after_trim,
     )
 
 

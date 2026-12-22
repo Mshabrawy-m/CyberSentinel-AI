@@ -106,7 +106,12 @@ with st.expander("Diagnostics", expanded=False):
             peak_text = f"{peak:,} KiB" if peak is not None else "n/a on this OS"
             st.write(f"Peak RSS (VmHWM): {peak_text}")
             st.write(f"RSS after cleanup: {_memory_text(result.rss_after_cleanup)}")
+            st.write(f"RSS after trim: {_memory_text(result.rss_after_trim)}")
             status.update(
                 label="Temporary load test complete; temporary records discarded",
                 state="complete",
             )
+    st.caption(
+        "Run the load test sparingly; memory may stay resident after cleanup because the "
+        "allocator keeps freed pages"
+    )

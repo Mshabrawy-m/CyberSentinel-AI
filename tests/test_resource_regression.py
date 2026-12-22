@@ -16,9 +16,15 @@ def test_fifty_thousand_clf_rows_cleanup_within_documented_rss_margin():
         pytest.skip("Process RSS is unavailable on this platform.")
 
     result = run_load_test(50_000)
-    if result.rss_after_cleanup is None or result.rss_after_cleanup.rss_kib is None:
-        pytest.skip("Post-cleanup process RSS is unavailable on this platform.")
+    if (
+        result.rss_after_cleanup is None
+        or result.rss_after_cleanup.rss_kib is None
+        or result.rss_after_trim is None
+        or result.rss_after_trim.rss_kib is None
+    ):
+        pytest.skip("Post-cleanup or post-trim process RSS is unavailable on this platform.")
 
     assert PROJECT_EVENT_CAP == 50_000
     assert result.rows == result.parsed == PROJECT_EVENT_CAP
     assert result.rss_after_cleanup.rss_kib <= baseline.rss_kib + RSS_CLEANUP_MARGIN_KIB
+    assert result.rss_after_trim.rss_kib <= baseline.rss_kib + RSS_CLEANUP_MARGIN_KIB

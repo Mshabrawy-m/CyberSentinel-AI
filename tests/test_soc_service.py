@@ -26,7 +26,12 @@ def test_log_field_mapping_is_reused_only_within_project_and_format():
     assert service.field_mapping("PRJ-other", "csv") is None
 
 
-def test_tester_ips_tag_at_ingest_and_retag_when_asset_tester_ips_change():
+def test_tester_ips_tag_at_ingest_and_retag_when_asset_tester_ips_change(monkeypatch):
+    cleanup_calls = []
+    monkeypatch.setattr(
+        "modules.soc.service.release_memory",
+        lambda: cleanup_calls.append("release"),
+    )
     projects = InMemoryRepository(Project)
     projects.save(Project(id="PRJ-tags", name="Tag test"))
     assets = InMemoryRepository(Asset)
@@ -60,6 +65,7 @@ def test_tester_ips_tag_at_ingest_and_retag_when_asset_tester_ips_change():
     )
     result = service.commit_import("PRJ-tags", "AST-tags", parsed)
     assert result.imported == 2
+    assert cleanup_calls == ["release"]
     tagged = store.list_for_project("PRJ-tags")
     assert sum("assessment_activity" in event.tags for event in tagged) == 1
 

@@ -168,3 +168,9 @@ The human ran the deployed Cloud diagnostic twice with 50,000 synthetic CLF rows
 Run 2 began at 508,720 KiB, close to Run 1's 506,332 KiB post-cleanup reading. The increment from each run's starting RSS to peak fell from about 356 MiB in Run 1 to 273 MiB in Run 2. About 298 MiB remained resident after Run 1 relative to its starting RSS; this is allocator retention and is not evidence of a leak. The app completed the second run at a peak of 788,280 KiB (about 769.8 MiB). This demonstrates the tested app survived a roughly 770 MiB peak; the Cloud memory limit is at least that high for this observed run, while its upper bound remains unknown.
 
 **Decision — retain the 50,000-event project cap.** The 769.8 MiB peak is in the 600–800 MiB acceptance band. The margin to the internal 800 MiB target is thin, so do not raise the cap; post-cleanup RSS also remained elevated at 690,552 KiB after Run 2. No safety limit was changed.
+
+**Follow-up diagnostic (2026-12-22).** After these Cloud readings, the app added
+best-effort garbage collection and Linux/glibc `malloc_trim` after imports and
+detection. Diagnostics now reports RSS both after cleanup and after the trim
+attempt. The Cloud measurements above predate this helper and do not establish
+its effect; they remain the evidence for retaining the 50,000-event cap.
