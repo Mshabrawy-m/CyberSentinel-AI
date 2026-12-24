@@ -87,6 +87,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 - [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [x] P12-4 Analyst agent · [x] P12-5 SOC Investigator · [x] P12-6 Reporter · [x] P12-7 evidence-ID guard · [x] P12-8 injection tests · [x] P12-9 recorded Demo Mode · [x] P12-10 human-review step
 - [x] AI Settings: explicit consent, configured-key/model indicators, and call-budget visibility; AI remains off by default.
 - [x] GATE E tooling prepared: one-call Groq smoke check, consent-gated Settings check, and FakeProvider recorded-output dry-run. Human verification remains pending.
+- [ ] Gate E human verification response (2026-12-24): all seven result fields were blank; no live checks or recording were verified, and no `gate-e` tag was created. Rotate the credentials exposed in the conversation before any future live test.
 - P12-3 note: Evidence for agents is layered: title / summary / full detail; agents get titles+summaries and fetch detail by evidence ID on demand (saves tokens).
 - [ ] **GATE E (D32) — HUMAN VERIFICATION REQUIRED.** Verify the AI workflow before creating `gate-e`; splitting into agents 4–7 is stretch-only.
 ### Phase 13 — Reports, security, eval, deploy (D31–35)
@@ -106,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-24 | Gate E verification attempt | All human result fields were blank; did not run live AI tooling or create `gate-e`. Credentials included in the conversation must be revoked/rotated before another live test; Gate E remains unchecked | pending |
 | 2026-12-22 | Gate B Cloud evidence | Recorded the two human-supplied post-optimization runs and retained the 50k cap because the second peak was 769.8 MiB | 99fc4c5 |
 | 2026-12-22 | Gate B human verification | Marked verified from the human's yes/no acceptance results; upload rejection and bundle reboot round trip passed; real ZAP export deferred to Gate C | docs: verify Gate B with Cloud evidence |
 | 2026-12-22 | Best-effort memory release | Added GC/glibc trim after imports and detection, Diagnostics RSS-after-trim output, and call-site/resource regressions; full suite 316 passed in 119.54 s, Ruff clean | 7d55e95 |
@@ -218,6 +220,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 - Known issue: ZAP real export pending, due before GATE C.
 - Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
+- Gate E live verification is blocked: credentials were exposed in the conversation, and the requested Cloud result fields were blank. Revoke/rotate the Groq API key and app passcode, store replacements only in the Cloud secrets manager, then complete every human verification field. Do not create `gate-e` until all checks pass and a secret scan confirms no credential exposure.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
 - Task in progress: 
