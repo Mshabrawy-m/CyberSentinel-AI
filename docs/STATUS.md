@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-24 | Groq model template setup | Set the example main/fast model IDs to `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; kept API key blank; Ruff clean and 13 FakeProvider/config/Settings tests pass. No live API check; Gate E remains blocked pending credential rotation and human checks | pending |
 | 2026-12-24 | Gate E verification attempt | All human result fields were blank; did not run live AI tooling or create `gate-e`. Credentials included in the conversation must be revoked/rotated before another live test; Gate E remains unchecked | pending |
 | 2026-12-22 | Gate B Cloud evidence | Recorded the two human-supplied post-optimization runs and retained the 50k cap because the second peak was 769.8 MiB | 99fc4c5 |
 | 2026-12-22 | Gate B human verification | Marked verified from the human's yes/no acceptance results; upload rejection and bundle reboot round trip passed; real ZAP export deferred to Gate C | docs: verify Gate B with Cloud evidence |

@@ -29,7 +29,7 @@ Never commit credentials or put them in fixtures, screenshots, logs, prompts, or
 
 ## Enabling AI
 
-Configure `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` through Streamlit secrets or environment variables. Choose model IDs from [Groq's Models page](https://console.groq.com/docs/models). AI remains off until the user consents. Only bounded, redacted summaries and permitted read-only tool results may be sent; raw uploads and raw log lines are not sent. Review every generated result before including it in a report. Rate limits and model availability vary by account; see [ADR-001](docs/ADR-001-platform-limits.md).
+Configure `GROQ_API_KEY`, `GROQ_MODEL_MAIN`, and `GROQ_MODEL_FAST` through Streamlit secrets or environment variables. The example templates use `openai/gpt-oss-120b` for main and `openai/gpt-oss-20b` for fast; confirm account availability on [Groq's Models page](https://console.groq.com/docs/models). Never commit or share the API key. AI remains off until the user consents. Only bounded, redacted summaries and permitted read-only tool results may be sent; raw uploads and raw log lines are not sent. Review every generated result before including it in a report. Rate limits and model availability vary by account; see [ADR-001](docs/ADR-001-platform-limits.md).
 
 ## Tests and preflight
 
