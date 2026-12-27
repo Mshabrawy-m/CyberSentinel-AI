@@ -34,6 +34,11 @@ _HIDDEN_CSS_VALUE = re.compile(
     r"(?:display\s*:\s*none\b|visibility\s*:\s*hidden\b)",
     re.IGNORECASE,
 )
+_SECRET_NAME = re.compile(r"(?:KEY|TOKEN|SECRET|PASSCODE)", re.IGNORECASE)
+_MODEL_NAME = re.compile(r"MODEL", re.IGNORECASE)
+_EXAMPLE_ASSIGNMENT = re.compile(
+    r"""^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$"""
+)
 _NAV_SELECTOR = re.compile(
     r"(?:stHeader|stToolbar|stSidebarNav|stSidebarCollapsedControl|"
     r"stExpandSidebarButton|stSidebar|sidebar[-_ ]?(?:nav|toggle|collapsed|expand|control))",
@@ -52,6 +57,31 @@ class SecretScan:
     @property
     def clean(self) -> bool:
         return not self.findings
+
+
+def example_secret_values_are_empty(files: Mapping[str, str]) -> dict[str, int]:
+    """Count non-empty secret-like assignments in tracked *.example files."""
+    findings: dict[str, int] = {}
+    for path, content in files.items():
+        count = 0
+        for raw_line in content.splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            match = _EXAMPLE_ASSIGNMENT.match(line)
+            if not match:
+                continue
+            name, raw_value = match.group(1), match.group(2)
+            if not _SECRET_NAME.search(name) or _MODEL_NAME.search(name):
+                continue
+            value = raw_value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+                value = value[1:-1]
+            if value != "":
+                count += 1
+        if count:
+            findings[path] = count
+    return findings
 
 
 def scan_secret_patterns(files: Mapping[str, bytes]) -> SecretScan:

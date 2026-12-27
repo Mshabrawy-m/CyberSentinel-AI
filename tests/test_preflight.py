@@ -1,6 +1,7 @@
 """Pure unit tests for the repository preflight checks."""
 
 from tools.preflight_checks import (
+    example_secret_values_are_empty,
     gate_is_human_verified,
     requirements_are_pinned,
     scan_secret_patterns,
@@ -65,3 +66,28 @@ def test_gate_tags_require_checked_human_verification_evidence():
     assert not gate_is_human_verified(
         "- [ ] **GATE B - HUMAN VERIFICATION REQUIRED**", "gate-b"
     )
+
+
+def test_example_files_reject_filled_secret_values_but_allow_models(monkeypatch):
+    example_files = {
+        ".env.example": (
+            "APP_PASSCODE=\n"
+            "GROQ_API_KEY=\n"
+            "GROQ_MODEL=\n"
+            "GROQ_FAST_MODEL=openai/gpt-oss-20b\n"
+        ),
+        ".streamlit/secrets.toml.example": (
+            'APP_PASSCODE = ""\n'
+            'GROQ_API_KEY = ""\n'
+            'GROQ_MODEL = "openai/gpt-oss-120b"\n'
+        ),
+    }
+    monkeypatch.setitem(
+        example_files,
+        ".env.example",
+        example_files[".env.example"] + 'APP_PASSCODE="filled"\n',
+    )
+
+    findings = example_secret_values_are_empty(example_files)
+
+    assert findings == {".env.example": 1}

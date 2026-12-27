@@ -10,6 +10,7 @@ from pathlib import Path
 
 if __package__:
     from tools.preflight_checks import (
+        example_secret_values_are_empty,
         gate_is_human_verified,
         requirements_are_pinned,
         scan_secret_patterns,
@@ -17,6 +18,7 @@ if __package__:
     )
 else:
     from preflight_checks import (
+        example_secret_values_are_empty,
         gate_is_human_verified,
         requirements_are_pinned,
         scan_secret_patterns,
@@ -88,7 +90,17 @@ def _check_secrets(root: Path, tracked: list[str]) -> tuple[bool, list[str]]:
         f"{json.dumps(path)} PEM-header-only={count} (informational)"
         for path, count in sorted(result.pem_header_only.items())
     )
-    return result.clean and not read_failed, details
+    example_files = {
+        path: files[path].decode("utf-8", errors="replace")
+        for path in tracked
+        if path.endswith(".example") and path in files
+    }
+    filled_examples = example_secret_values_are_empty(example_files)
+    details.extend(
+        f"{json.dumps(path)} filled-secret-example-fields={count}"
+        for path, count in sorted(filled_examples.items())
+    )
+    return result.clean and not read_failed and not filled_examples, details
 
 
 def _check_ignored_sensitive_paths(root: Path, tracked: list[str]) -> bool:
