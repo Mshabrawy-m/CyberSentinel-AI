@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: 7d55e95 (Ruff clean; 316 full-suite tests pass in 119.54 s, including slow tests; preflight to run before gate-b tag) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; tag follows preflight)
+Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: 6958d4a (venv: Ruff clean, 314 fast tests pass in 79.32 s, pip check and 10/10 preflight checks pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
 
 ## NEXT ACTION
 **GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off. Human-verify before creating `gate-c`.
@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-27 | Venv rule and preflight example-secret guard | Required project venv in AGENTS §0; preflight now fails on filled KEY/TOKEN/SECRET/PASSCODE values in tracked `*.example` files while allowing model names; venv Ruff clean, 314 fast tests pass, pip check and 10/10 preflight checks pass; two unpushed commits scanned clean for key-like patterns; ZAP real fixtures still absent | 31983ee, 6958d4a |
 | 2026-12-24 | Groq model template setup | Set the example main/fast model IDs to `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; kept API key blank; Ruff clean and 13 FakeProvider/config/Settings tests pass. No live API check; Gate E remains blocked pending credential rotation and human checks | pending |
 | 2026-12-24 | Gate E verification attempt | All human result fields were blank; did not run live AI tooling or create `gate-e`. Credentials included in the conversation must be revoked/rotated before another live test; Gate E remains unchecked | pending |
 | 2026-12-22 | Gate B Cloud evidence | Recorded the two human-supplied post-optimization runs and retained the 50k cap because the second peak was 769.8 MiB | 99fc4c5 |
