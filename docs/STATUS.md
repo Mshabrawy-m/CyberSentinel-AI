@@ -7,7 +7,7 @@
 - If things get confusing, `git log --oneline` plus the latest Handoff block here are the reference.
 
 ## Human reminders (assistant must repeat these at every gate)
-1. Validate the ZAP parser against a real export (`tests/fixtures/pentest/real/`) before GATE C; Nmap sample checks passed, but the attempted external scan found no hosts.
+1. ZAP parsers validated on real ZAP 2.17.1 output from a local synthetic target; not validated on a real internet application.
 2. A real Apache/Nginx log sample (`tests/fixtures/logs/real/`) remains recommended; it was not a Gate B acceptance condition.
 3. Record deployed Streamlit URL in Snapshot; check GitHub Actions is green after every push.
 4. Treat Cloud RSS readings as observations, not the provider's limit; repeat at Gate 7 if requested.
@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: 6958d4a (venv: Ruff clean, 314 fast tests pass in 79.32 s, pip check and 10/10 preflight checks pass) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
+Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: d5197e7 (venv: Ruff clean, 320 fast tests pass in 82.50 s, pip check and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
 
 ## NEXT ACTION
 **GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off. Human-verify before creating `gate-c`.
@@ -64,7 +64,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
   - [x] Docker availability checked; Docker is unavailable, so the passive ZAP baseline was skipped.
   - [x] Sanitized real Nmap export parsed: 1 host, 4 ports, 4 service elements; all ports filtered, 0 findings, no errors. Regression asserts address, hostnames, ports, states, and service names.
   - [x] Sanitized local Nmap export parsed: 1 host, 4 open services, 4 findings, no errors. Two products were present and no versions were reported.
-  - [ ] ZAP real export pending, due before GATE C (no ZAP file present; Docker unavailable).
+  - [x] ZAP JSON/XML validated against real ZAP 2.17.1 output from a local synthetic target (15 alerts, 52 instances, no errors); external internet target remains unreachable from the sandbox.
   - [x] Pre-optimization Cloud memory evidence recorded in ADR-001 from the human-supplied 50,000-row run: parse 5.994 s, detection 0.956 s, 0 alerts; RSS 293,232 KiB before, 673,888 KiB after detection/peak, 652,384 KiB after cleanup.
   - [x] Post-optimization Cloud run 1 (fresh): RSS before 200,800 KiB; after detection/peak 565,556 KiB; after cleanup 506,332 KiB; parse 5.597 s; detection 1.006 s; 0 alerts.
   - [x] Post-optimization Cloud run 2 (demo already loaded): RSS before 508,720 KiB; after detection/peak 788,280 KiB; after cleanup 690,552 KiB; parse 5.804 s; detection 1.002 s; 0 alerts.
@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-27 | Real-format ZAP validation | Added local-only weak target (`tools/zap_local_target.py`), ran passive ZAP 2.17.1 scan (15 alerts, 52 instances, 0 errors), sanitized JSON/XML fixtures, fixed `@host`/`@name` site mapping and preserved confidence/wascid/reference in evidence excerpts; `MAX_FIELD_LENGTH=4096` truncates 2 long descriptions/excerpts (cap unchanged); 320 fast tests pass, Ruff clean; internet-app validation still pending | f98c13d, ea1f600, d5197e7 |
 | 2026-12-27 | Venv rule and preflight example-secret guard | Required project venv in AGENTS §0; preflight now fails on filled KEY/TOKEN/SECRET/PASSCODE values in tracked `*.example` files while allowing model names; venv Ruff clean, 314 fast tests pass, pip check and 10/10 preflight checks pass; two unpushed commits scanned clean for key-like patterns; ZAP real fixtures still absent | 31983ee, 6958d4a |
 | 2026-12-24 | Groq model template setup | Set the example main/fast model IDs to `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; kept API key blank; Ruff clean and 13 FakeProvider/config/Settings tests pass. No live API check; Gate E remains blocked pending credential rotation and human checks | pending |
 | 2026-12-24 | Gate E verification attempt | All human result fields were blank; did not run live AI tooling or create `gate-e`. Credentials included in the conversation must be revoked/rotated before another live test; Gate E remains unchecked | pending |
@@ -220,7 +221,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Blockers / known issues
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
-- Known issue: ZAP real export pending, due before GATE C.
+- ZAP parsers validated on real ZAP 2.17.1 output from a local synthetic target; not validated on a real internet application.
 - Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
 - Gate E live verification is blocked: credentials were exposed in the conversation, and the requested Cloud result fields were blank. Revoke/rotate the Groq API key and app passcode, store replacements only in the Cloud secrets manager, then complete every human verification field. Do not create `gate-e` until all checks pass and a secret scan confirms no credential exposure.
 
