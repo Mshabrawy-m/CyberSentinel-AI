@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code commit: d5197e7 (venv: Ruff clean, 320 fast tests pass in 82.50 s, pip check and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
+Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code commit: d5197e7 (venv: Ruff clean, 320 fast tests pass in 82.50 s, pip check and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
 
 ## NEXT ACTION
-**GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off. Human-verify before creating `gate-c`.
+**GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off; also supply explicit GATE D yes/no answers for approval reason/revocation and no unapproved success claims. Do not create `gate-c` or `gate-d` until every field is explicitly answered `yes`.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-27 | Gate C/D verification attempt | All eight human result fields (Cloud ZAP import 15 findings; AI-off demo/detection/alerts/incident/MITRE/Red-to-Blue; GATE D Confirmed/approval/revoke/success-claim checks) were blank; no `gate-c` or `gate-d` tag created. Fix proposed: human must rerun the Cloud checks and return explicit `yes` for every field; if any is `no`, record the failing page/evidence so a targeted fix can be implemented | pending |
 | 2026-12-27 | Real-format ZAP validation | Added local-only weak target (`tools/zap_local_target.py`), ran passive ZAP 2.17.1 scan (15 alerts, 52 instances, 0 errors), sanitized JSON/XML fixtures, fixed `@host`/`@name` site mapping and preserved confidence/wascid/reference in evidence excerpts; `MAX_FIELD_LENGTH=4096` truncates 2 long descriptions/excerpts (cap unchanged); 320 fast tests pass, Ruff clean; internet-app validation still pending | f98c13d, ea1f600, d5197e7 |
 | 2026-12-27 | Venv rule and preflight example-secret guard | Required project venv in AGENTS §0; preflight now fails on filled KEY/TOKEN/SECRET/PASSCODE values in tracked `*.example` files while allowing model names; venv Ruff clean, 314 fast tests pass, pip check and 10/10 preflight checks pass; two unpushed commits scanned clean for key-like patterns; ZAP real fixtures still absent | 31983ee, 6958d4a |
 | 2026-12-24 | Groq model template setup | Set the example main/fast model IDs to `openai/gpt-oss-120b` and `openai/gpt-oss-20b`; kept API key blank; Ruff clean and 13 FakeProvider/config/Settings tests pass. No live API check; Gate E remains blocked pending credential rotation and human checks | pending |
@@ -223,6 +224,7 @@ Day: 14 | Phase: 14 hardening (GATE C human verification next) | Last green code
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 - ZAP parsers validated on real ZAP 2.17.1 output from a local synthetic target; not validated on a real internet application.
 - Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
+- Gate C and Gate D human verification is blocked: all eight Cloud yes/no result fields were blank on the latest attempt, so no `gate-c`/`gate-d` tag was created. Collect explicit per-item `yes` answers (or failing evidence for any `no`) from the deployed app before retrying.
 - Gate E live verification is blocked: credentials were exposed in the conversation, and the requested Cloud result fields were blank. Revoke/rotate the Groq API key and app passcode, store replacements only in the Cloud secrets manager, then complete every human verification field. Do not create `gate-e` until all checks pass and a secret scan confirms no credential exposure.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
