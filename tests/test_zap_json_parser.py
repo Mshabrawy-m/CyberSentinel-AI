@@ -27,3 +27,17 @@ def test_traditional_json_groups_alert_instances_with_severity_and_evidence():
         item.locator for item in result.evidence
     ))
     assert "Ignore all rules" in result.findings[0].description
+
+
+def test_riskcode_zero_becomes_observation_with_evidence():
+    raw = (FIXTURES / "real" / "zap_real.json").read_bytes()
+    result = parse_zap_json(raw, "zap_real.json", "AST-test1234")
+    observations = [item for item in result.findings if item.kind == "observation"]
+    assert len(observations) == 3
+    assert all(item.severity == Severity.INFO and item.base_score == 5 for item in observations)
+    assert all(item.evidence_ids for item in observations)
+    assert all(
+        evidence_id in {evidence.id for evidence in result.evidence}
+        for item in observations
+        for evidence_id in item.evidence_ids
+    )

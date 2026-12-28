@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C/D human verified; GATE E pending; ZAP informational observations implemented) | Last green code commit: fc8e6fc (venv: Ruff clean, fast suite and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE D (human verified; no `gate-c`/`gate-d` tags per instruction)
+Day: 14 | Phase: 14 hardening (GATE C/D human verified; GATE E pending; ZAP informational observations implemented) | Last green code commit: fc8e6fc (venv: Ruff clean, 348 tests pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE D (human verified; no `gate-c`/`gate-d` tags per instruction)
 
 ## NEXT ACTION
 GATE C/D human acceptance is complete (see session log, 2026-12-28); no `gate-c`/`gate-d` tags were created. Continue Phase 14 hardening with P13-7/P13-8 when requested. Gate E human verification remains blocked pending credential rotation.
@@ -107,6 +107,7 @@ GATE C/D human acceptance is complete (see session log, 2026-12-28); no `gate-c`
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-28 | ZAP informational observations | Added `FindingKind.OBSERVATION` for ZAP riskcode 0; dedicated Observations filter/label/table in Vulnerabilities, excluded from vulnerability counts, priority KPI, and correlation; own PDF/CSV/JSON report sections and evidence links; v1 bundle migration for legacy ZAP INFO findings (`SCHEMA_VERSION` stays 1, JSON shape unchanged); `zap_real` regression expects 12 vulnerabilities + 3 observations and JSON/XML equivalence includes `kind`; 348 tests pass, Ruff clean | feat(findings): classify ZAP info as observations |
 | 2026-12-28 | Gate C/D human verification | All 10 human answers recorded `yes`; line 2 evidence: "the real ZAP JSON import on the deployed Cloud app showed 15 findings, 52 evidence items, 0 skipped, status ok" (human confirmed on https://threadwatch.streamlit.app/). Ticked GATE C and GATE D in STATUS; no `gate-c`/`gate-d` tags created per instruction | docs: verify Gate C/D |
 | 2026-12-28 | Pentest import format detection | Bounded 4 KB prefix detection preselects Report format; mismatched selection shows a plain warning with one-click switch; raw suffix error replaced with human sentence; preview-before-confirm unchanged; all fixtures including `real/` covered; Ruff clean, fast suite and preflight pass | e8a098c, e8a098c |
 | 2026-12-27 | Gate C/D verification attempt | Partial human Cloud results (2026-12-27): demo yes, ZAP JSON imported but finding count blank, detection/alerts yes, alert->incident yes, MITRE yes, Red-to-Blue no-API-key yes, no pre-approval Confirmed yes, approval-reason/refuse+revoke yes, no unapproved success claim yes. No `gate-c`/`gate-d` tag created because field 2 (ZAP finding count) is blank. Fix: report the exact imported ZAP findings number (expected 15 for `zap_real.json`) to close Gate C/D. | pending |

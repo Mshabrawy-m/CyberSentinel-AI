@@ -20,9 +20,11 @@ from core.models import (
     Correlation,
     CorrelationState,
     Finding,
+    FindingKind,
     Incident,
     Project,
     SecurityEvent,
+    Severity,
 )
 from core.models.common import utc_now
 from core.repositories.protocol import Repository
@@ -290,7 +292,29 @@ def validate_bundle(raw: bytes) -> BundleData:
         raise BundleError(f"Bundle validation failed at {location}: {first_error['msg']}.") from exc
     except (TypeError, ValueError) as exc:
         raise BundleError(f"Bundle contains an invalid timestamp or IP address: {exc}.") from exc
-    return data
+    return _migrate_legacy_findings(data)
+
+
+def _migrate_legacy_findings(data: BundleData) -> BundleData:
+    """Reclassify ZAP informational findings exported before kind=observation existed."""
+
+    def _legacy(item: Finding) -> bool:
+        return (
+            item.kind == FindingKind.VULNERABILITY
+            and item.source == "zap"
+            and item.severity == Severity.INFO
+        )
+
+    if not any(_legacy(item) for item in data.findings):
+        return data
+    return data.model_copy(
+        update={
+            "findings": [
+                item.model_copy(update={"kind": FindingKind.OBSERVATION}) if _legacy(item) else item
+                for item in data.findings
+            ]
+        }
+    )
 
 
 def _body_hash(body: dict[str, Any]) -> str:

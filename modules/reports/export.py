@@ -77,6 +77,7 @@ def csv_tables(report: ReportDocument) -> dict[str, bytes]:
         columns = tuple(ReportFinding.model_fields)
         tables["findings_vulnerabilities"] = (report.findings.vulnerabilities, columns)
         tables["findings_exposures"] = (report.findings.exposures, columns)
+        tables["findings_observations"] = (report.findings.observations, columns)
     if report.detections:
         tables["alerts"] = (report.detections.alerts, tuple(ReportAlert.model_fields))
         tables["alert_groups"] = (

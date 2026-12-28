@@ -80,6 +80,7 @@ class ReportSummary(ReportModel):
     findings: int = Field(ge=0)
     vulnerabilities: int = Field(ge=0)
     exposures: int = Field(ge=0)
+    observations: int = Field(ge=0)
     alerts: int = Field(ge=0)
     detection_events: int = Field(ge=0)
     alert_groups: int = Field(ge=0)
@@ -110,6 +111,7 @@ class ReportFinding(ReportModel):
 class FindingsSection(ReportModel):
     vulnerabilities: CappedRows[ReportFinding]
     exposures: CappedRows[ReportFinding]
+    observations: CappedRows[ReportFinding]
 
 
 class ReportAlert(ReportModel):
@@ -364,6 +366,12 @@ def build_report(
                 key=lambda row: (-row.priority_score, row.id),
             )
         ),
+        observations=_capped(
+            sorted(
+                (row for row in finding_reports if row.kind == FindingKind.OBSERVATION),
+                key=lambda row: row.id,
+            )
+        ),
     )
     detections_section = DetectionsSection(
         alerts=_capped(
@@ -506,6 +514,7 @@ def build_report(
         findings=len(finding_rows),
         vulnerabilities=sum(item.kind == FindingKind.VULNERABILITY for item in finding_rows),
         exposures=sum(item.kind == FindingKind.EXPOSURE for item in finding_rows),
+        observations=sum(item.kind == FindingKind.OBSERVATION for item in finding_rows),
         alerts=len(alert_rows),
         detection_events=sum(item.total_count for item in alert_rows),
         alert_groups=len(alert_groups),

@@ -15,6 +15,7 @@ from core.models import (
     CorrelationScore,
     CorrelationState,
     Evidence,
+    Finding,
     Incident,
     Project,
 )
@@ -192,6 +193,33 @@ def _analyst_json():
     )
 
 
+def test_observations_get_their_own_section_and_are_not_vulnerabilities():
+    inputs = _demo_inputs()
+    observation = Finding(
+        id="FND-obs-report01",
+        asset_id=inputs["assets"][0].id,
+        title="Authentication Request Identified",
+        kind="observation",
+        source="zap",
+        severity="info",
+        base_score=5,
+        evidence_ids=[EVIDENCE_ID],
+        dedup_key="f" * 64,
+        scan_at=REPORT_TIME,
+    )
+    inputs["findings"] = [*inputs["findings"], observation]
+    report = build_report(**inputs)
+
+    assert report.summary.findings == 3
+    assert report.summary.vulnerabilities == 1
+    assert report.summary.exposures == 1
+    assert report.summary.observations == 1
+    assert report.findings and report.findings.observations.total_rows == 1
+    assert report.findings.observations.rows[0].id == observation.id
+    assert observation.id not in [row.id for row in report.findings.vulnerabilities.rows]
+    assert any(item.evidence_id == EVIDENCE_ID for item in report.evidence.rows)
+
+
 def test_demo_report_is_deterministic_and_contains_required_sections():
     inputs = _demo_inputs()
     report = build_report(**inputs)
@@ -203,10 +231,12 @@ def test_demo_report_is_deterministic_and_contains_required_sections():
     assert report.summary.findings == 2
     assert report.summary.vulnerabilities == 1
     assert report.summary.exposures == 1
+    assert report.summary.observations == 0
     assert report.summary.alerts == 1
     assert report.summary.alert_groups == 1
     assert report.findings and report.findings.vulnerabilities.total_rows == 1
     assert report.findings.exposures.total_rows == 1
+    assert report.findings.observations.total_rows == 0
     assert report.detections and report.detections.alerts.rows[0].rule_id == "R004"
     assert report.incidents and report.incidents.rows[0].id == "INC-report01"
     assert report.mitre_coverage

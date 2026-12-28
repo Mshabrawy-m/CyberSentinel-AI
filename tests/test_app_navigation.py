@@ -34,7 +34,8 @@ PAGES = [
     (
         "ui/pages/vulnerabilities.py",
         "Vulnerabilities",
-        "Review evidence-backed vulnerabilities and exposures by priority.",
+        "Review evidence-backed vulnerabilities and exposures by priority; "
+        "informational observations are listed separately.",
         "No findings are available. Import an assessment report or load the "
         "synthetic demo dataset from Projects.",
     ),

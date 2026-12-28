@@ -7,6 +7,7 @@ from io import BytesIO
 
 from pypdf import PdfReader
 
+from core.models import Finding
 from modules.audit.export import safe_csv_cell
 from modules.reports.export import csv_tables, report_json, share_safe_report
 from modules.reports.model import build_report
@@ -28,6 +29,7 @@ def test_json_contains_the_same_report_data_and_csv_has_each_table():
         "summary.csv",
         "findings_vulnerabilities.csv",
         "findings_exposures.csv",
+        "findings_observations.csv",
         "alerts.csv",
         "alert_groups.csv",
         "incidents.csv",
@@ -39,6 +41,34 @@ def test_json_contains_the_same_report_data_and_csv_has_each_table():
         "ai_sections.csv",
     }.issubset(files)
     assert b"506 more not shown" in files["mitre_coverage.csv"]
+
+
+def test_observations_export_in_their_own_section_and_csv():
+    inputs = _demo_inputs()
+    inputs["findings"] = [
+        *inputs["findings"],
+        Finding(
+            id="FND-obs-export01",
+            asset_id=inputs["assets"][0].id,
+            title="Authentication Request Identified",
+            kind="observation",
+            source="zap",
+            severity="info",
+            base_score=5,
+            evidence_ids=["EVD-report01"],
+            dedup_key="f" * 64,
+        ),
+    ]
+    report = build_report(**inputs)
+    files = csv_tables(report)
+    assert "FND-obs-export01" in files["findings_observations.csv"].decode()
+    assert "FND-obs-export01" not in files["findings_vulnerabilities.csv"].decode()
+    pdf_text = "\n".join(
+        page.extract_text() or ""
+        for page in PdfReader(BytesIO(render_pdf(report))).pages
+    )
+    assert "Observations" in pdf_text
+    assert "Authentication Request Identified" in pdf_text
 
 
 def test_share_safe_outputs_pseudonymize_demo_identifiers_without_losing_hashes():

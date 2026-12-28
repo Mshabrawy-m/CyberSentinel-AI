@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from core.models import Finding, LogSourceType
+from core.models import Finding, FindingKind, LogSourceType
 from modules.correlation.engine import CorrelationEngine
 from modules.detection.loader import load_rules
 from modules.detection.schema import DetectionRule
@@ -44,7 +44,10 @@ def analyze_coverage(
     for asset_id, source_type in pairs.itertuples(index=False, name=None):
         sources_by_asset.setdefault(str(asset_id), set()).add(str(source_type))
     rows = []
-    for finding in sorted(findings, key=lambda item: item.id):
+    for finding in sorted(
+        (item for item in findings if item.kind != FindingKind.OBSERVATION),
+        key=lambda item: item.id,
+    ):
         rule_ids = tuple(sorted(engine.rule_ids_for(finding)))
         available = sources_by_asset.get(finding.asset_id, set())
         required = {

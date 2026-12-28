@@ -201,6 +201,8 @@ def _build_story(report: ReportDocument, table_width: float) -> list[object]:
         story.append(_findings_table(report.findings.vulnerabilities, table_width, styles))
         story.append(_section_heading("Exposures", styles["body"]))
         story.append(_findings_table(report.findings.exposures, table_width, styles))
+        story.append(_section_heading("Observations", styles["body"]))
+        story.append(_findings_table(report.findings.observations, table_width, styles))
 
     if report.detections:
         story.append(_section_heading("Detections and alert groups", styles["section"]))

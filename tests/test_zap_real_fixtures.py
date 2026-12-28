@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from core.models import ImportStatus, Severity
+from core.models import FindingKind, ImportStatus, Severity
 from modules.pentest.parsers import parse_zap_json, parse_zap_xml
 
 FIXTURES = Path(__file__).parent / "fixtures" / "pentest" / "real"
@@ -46,6 +46,10 @@ def test_real_zap_reports_parse_without_errors_and_match_counts():
         assert result.counts["evidence"] == 52
         assert result.counts["skipped"] == 0
         assert len(result.findings) == 15
+        assert Counter(item.kind for item in result.findings) == {
+            FindingKind.VULNERABILITY: 12,
+            FindingKind.OBSERVATION: 3,
+        }
         assert len(result.evidence) == 52
 
 
@@ -69,6 +73,9 @@ def test_real_zap_findings_and_evidence_retain_source_fields():
     ]
     assert any("Apache/2.2.8" in excerpt for excerpt in apache_excerpts)
     assert xml_result.counts["findings"] == 15
+    assert Counter(item.kind for item in xml_result.findings) == Counter(
+        item.kind for item in json_result.findings
+    )
 
     assert all(len(item.description or "") <= 4096 for item in json_result.findings)
     assert all(len(item.excerpt or "") <= 4096 for item in json_result.evidence)
@@ -102,10 +109,12 @@ def test_real_zap_json_and_xml_are_equivalent_and_contain_no_local_paths():
     assert Counter(str(f.severity) for f in json_result.findings) == Counter(
         str(f.severity) for f in xml_result.findings
     )
-    assert sorted(
-        (f.dedup_key, f.title, f.description, str(f.severity), f.base_score, tuple(f.cwe_list))
-        for f in json_result.findings
-    ) == sorted(
-        (f.dedup_key, f.title, f.description, str(f.severity), f.base_score, tuple(f.cwe_list))
-        for f in xml_result.findings
+    def _key(f):
+        return (
+            f.dedup_key, f.title, f.description, str(f.kind), str(f.severity),
+            f.base_score, tuple(f.cwe_list),
+        )
+
+    assert sorted(_key(f) for f in json_result.findings) == sorted(
+        _key(f) for f in xml_result.findings
     )

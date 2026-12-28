@@ -21,6 +21,7 @@ class Severity(StrEnum):
 class FindingKind(StrEnum):
     VULNERABILITY = "vulnerability"
     EXPOSURE = "exposure"
+    OBSERVATION = "observation"
 
 
 class FindingStatus(StrEnum):

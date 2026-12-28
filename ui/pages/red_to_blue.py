@@ -12,6 +12,7 @@ from core.models import (
     Correlation,
     CorrelationState,
     Finding,
+    FindingKind,
     Project,
     SecurityEvent,
 )
@@ -51,9 +52,14 @@ finding_repo = session_repository(Finding)
 correlation_repo = session_repository(Correlation)
 service = CorrelationService(finding_repo, correlation_repo, session_repository(AuditLog))
 findings = sorted(
-    (finding for finding in finding_repo.list() if finding.asset_id in asset_ids),
+    (
+        finding
+        for finding in finding_repo.list()
+        if finding.asset_id in asset_ids and finding.kind != FindingKind.OBSERVATION
+    ),
     key=lambda finding: finding.id,
 )
+st.caption("Informational observations are excluded from vulnerability correlation.")
 if not findings:
     empty_state("No correlation can be assessed. Import a finding and bind its asset's log source.")
     st.stop()

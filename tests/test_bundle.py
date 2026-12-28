@@ -314,3 +314,38 @@ def test_bundle_requires_local_approval_for_imported_confirmation():
     assert imported.correlations[0].state == CorrelationState.CORROBORATED
     assert imported.correlations[0].analyst_approved is False
     assert imported.events[0].id == event.id
+
+
+def test_v1_bundle_with_legacy_zap_info_finding_migrates_to_observation():
+    source = make_repositories()
+    project = seed_bundle_data(source)
+    legacy = Finding(
+        id="FND-bundle02",
+        asset_id="AST-bundle01",
+        title="Informational ZAP alert",
+        kind="observation",
+        source="zap",
+        severity="info",
+        base_score=5.0,
+        evidence_ids=["EVD-bundle02"],
+        dedup_key="e" * 64,
+    )
+    source.findings.save(legacy)
+    raw = ProjectBundleService(source).export_bundle(project.id)
+    payload = json.loads(raw)
+    assert payload["schema_version"] == 1
+    next(item for item in payload["findings"] if item["id"] == legacy.id)["kind"] = "vulnerability"
+    payload.pop("sha256")
+    body = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
+    payload["sha256"] = hashlib.sha256(body).hexdigest()
+    legacy_raw = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
+    destination = make_repositories()
+    imported = ProjectBundleService(destination).import_bundle(legacy_raw)
+    assert imported.schema_version == 1
+    assert destination.findings.get(legacy.id).kind == "observation"
+    assert destination.findings.get("FND-bundle01").kind == "exposure"
