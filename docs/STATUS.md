@@ -16,7 +16,7 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code commit: d5197e7 (venv: Ruff clean, 320 fast tests pass in 82.50 s, pip check and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
+Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code commit: e8a098c (venv: Ruff clean, fast suite and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
 
 ## NEXT ACTION
 **GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off; also supply explicit GATE D yes/no answers for approval reason/revocation and no unapproved success claims. Do not create `gate-c` or `gate-d` until every field is explicitly answered `yes`.
@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code c
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-28 | Pentest import format detection | Bounded 4 KB prefix detection preselects Report format; mismatched selection shows a plain warning with one-click switch; raw suffix error replaced with human sentence; preview-before-confirm unchanged; all fixtures including `real/` covered; Ruff clean, fast suite and preflight pass | e8a098c, e8a098c |
 | 2026-12-27 | Gate C/D verification attempt | Partial human Cloud results (2026-12-27): demo yes, ZAP JSON imported but finding count blank, detection/alerts yes, alert->incident yes, MITRE yes, Red-to-Blue no-API-key yes, no pre-approval Confirmed yes, approval-reason/refuse+revoke yes, no unapproved success claim yes. No `gate-c`/`gate-d` tag created because field 2 (ZAP finding count) is blank. Fix: report the exact imported ZAP findings number (expected 15 for `zap_real.json`) to close Gate C/D. | pending |
 | 2026-12-27 | Real-format ZAP validation | Added local-only weak target (`tools/zap_local_target.py`), ran passive ZAP 2.17.1 scan (15 alerts, 52 instances, 0 errors), sanitized JSON/XML fixtures, fixed `@host`/`@name` site mapping and preserved confidence/wascid/reference in evidence excerpts; `MAX_FIELD_LENGTH=4096` truncates 2 long descriptions/excerpts (cap unchanged); 320 fast tests pass, Ruff clean; internet-app validation still pending | f98c13d, ea1f600, d5197e7 |
 | 2026-12-27 | Venv rule and preflight example-secret guard | Required project venv in AGENTS §0; preflight now fails on filled KEY/TOKEN/SECRET/PASSCODE values in tracked `*.example` files while allowing model names; venv Ruff clean, 314 fast tests pass, pip check and 10/10 preflight checks pass; two unpushed commits scanned clean for key-like patterns; ZAP real fixtures still absent | 31983ee, 6958d4a |
