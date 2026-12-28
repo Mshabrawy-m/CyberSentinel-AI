@@ -16,10 +16,10 @@
 Read AGENTS.md, then docs/STATUS.md. Do only NEXT ACTION. Keep replies short. When finished: run ruff+pytest, update STATUS.md, commit, stop.
 
 ## Snapshot
-Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code commit: e8a098c (venv: Ruff clean, fast suite and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE B (human verified; `gate-b` pushed)
+Day: 14 | Phase: 14 hardening (GATE C/D human verified; GATE E pending; ZAP informational observations implemented) | Last green code commit: fc8e6fc (venv: Ruff clean, fast suite and 10/10 preflight checks pass; real ZAP JSON/XML validated) | Deployed URL: https://threadwatch.streamlit.app/ | Last gate passed: GATE D (human verified; no `gate-c`/`gate-d` tags per instruction)
 
 ## NEXT ACTION
-**GATE C (human steps)** — Complete [docs/CLOUD_ACCEPTANCE_CHECKLIST.md](CLOUD_ACCEPTANCE_CHECKLIST.md): validate a real ZAP export and confirm the engines and "Confirmed requires approval" workflow with AI off; also supply explicit GATE D yes/no answers for approval reason/revocation and no unapproved success claims. Do not create `gate-c` or `gate-d` until every field is explicitly answered `yes`.
+GATE C/D human acceptance is complete (see session log, 2026-12-28); no `gate-c`/`gate-d` tags were created. Continue Phase 14 hardening with P13-7/P13-8 when requested. Gate E human verification remains blocked pending credential rotation.
 
 ## Task board (35-day plan; source: Addendum §14)
 ### Phase 0 — Planning (D1)
@@ -79,10 +79,10 @@ Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code c
 - [x] P9-1 alert triage/severity · [x] P9-2 grouping · [x] P9-3 incident lifecycle + timeline + notes · [x] P9-4 audit log
 ### Phase 10 — MITRE (D22–24)
 - [x] P10-1 `tools/build_mitre_subset.py` + `data/mitre/attack_subset.json` (ATT&CK 20.1; 706 techniques, 15 tactics; 317,744 bytes) · [x] P10-2 cached mapping service with rule-reference validation · [x] P10-3 coverage matrix (demo: 7 covered, 0 not covered, 699 not applicable) · [x] P10-4 technique search and evidence-linked detail UI (search by ID/name/tactic; 194 tests pass)
-- [ ] **GATE C (D24) — HUMAN VERIFICATION REQUIRED.** Confirm engines work with no LLM before creating `gate-c`.
+- [x] **GATE C (D24) — HUMAN VERIFIED (2026-12-28).** Deployed Cloud app: real ZAP JSON import showed 15 findings, 52 evidence items, 0 skipped, status ok; all 10 human answers `yes`. No `gate-c` tag created per instruction.
 ### Phase 11 — Red-to-Blue (D24–28)
 - [x] P11-1 `config/correlation.yaml` · [x] P11-2 engine (Addendum §9) · [x] P11-3 13-scenario fixture matrix · [x] P11-4 coverage analysis · [x] P11-5 UI + known/unknown/not-proven view
-- [ ] **GATE D (D28) — HUMAN VERIFICATION REQUIRED.** Confirm no unsupported "Confirmed" state before creating `gate-d`.
+- [x] **GATE D (D28) — HUMAN VERIFIED (2026-12-28).** Same deployed Cloud evidence (15 findings, 52 evidence items, 0 skipped, status ok), all 10 human answers `yes`; no unsupported "Confirmed" state. No `gate-d` tag created per instruction.
 ### Phase 12 — AI (D28–32)
 - [x] P12-1 redaction module · [x] P12-2 Groq provider + structured output + retry/backoff · [x] P12-3 BaseAgent + tool allowlist + limits · [x] P12-4 Analyst agent · [x] P12-5 SOC Investigator · [x] P12-6 Reporter · [x] P12-7 evidence-ID guard · [x] P12-8 injection tests · [x] P12-9 recorded Demo Mode · [x] P12-10 human-review step
 - [x] AI Settings: explicit consent, configured-key/model indicators, and call-budget visibility; AI remains off by default.
@@ -107,6 +107,7 @@ Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code c
 
 ## Session log (newest first; one line each)
 | Date | Task | Result | Commit |
+| 2026-12-28 | Gate C/D human verification | All 10 human answers recorded `yes`; line 2 evidence: "the real ZAP JSON import on the deployed Cloud app showed 15 findings, 52 evidence items, 0 skipped, status ok" (human confirmed on https://threadwatch.streamlit.app/). Ticked GATE C and GATE D in STATUS; no `gate-c`/`gate-d` tags created per instruction | docs: verify Gate C/D |
 | 2026-12-28 | Pentest import format detection | Bounded 4 KB prefix detection preselects Report format; mismatched selection shows a plain warning with one-click switch; raw suffix error replaced with human sentence; preview-before-confirm unchanged; all fixtures including `real/` covered; Ruff clean, fast suite and preflight pass | e8a098c, e8a098c |
 | 2026-12-27 | Gate C/D verification attempt | Partial human Cloud results (2026-12-27): demo yes, ZAP JSON imported but finding count blank, detection/alerts yes, alert->incident yes, MITRE yes, Red-to-Blue no-API-key yes, no pre-approval Confirmed yes, approval-reason/refuse+revoke yes, no unapproved success claim yes. No `gate-c`/`gate-d` tag created because field 2 (ZAP finding count) is blank. Fix: report the exact imported ZAP findings number (expected 15 for `zap_real.json`) to close Gate C/D. | pending |
 | 2026-12-27 | Real-format ZAP validation | Added local-only weak target (`tools/zap_local_target.py`), ran passive ZAP 2.17.1 scan (15 alerts, 52 instances, 0 errors), sanitized JSON/XML fixtures, fixed `@host`/`@name` site mapping and preserved confidence/wascid/reference in evidence excerpts; `MAX_FIELD_LENGTH=4096` truncates 2 long descriptions/excerpts (cap unchanged); 320 fast tests pass, Ruff clean; internet-app validation still pending | f98c13d, ea1f600, d5197e7 |
@@ -225,7 +226,7 @@ Day: 14 | Phase: 14 hardening (GATE C/D human steps pending) | Last green code c
 - Local Streamlit HTTP agent API requests time out in the execution environment; app startup and AppTest succeed, and the server logged no warnings.
 - ZAP parsers validated on real ZAP 2.17.1 output from a local synthetic target; not validated on a real internet application.
 - Project Bundle SHA-256 is not an authenticity signature; imported audit history must not be treated as trusted.
-- Gate C and Gate D human verification is blocked: latest Cloud attempt (2026-12-27) was 9/10 explicit `yes` answers, but ZAP imported-finding count was left blank (expected 15 for `tests/fixtures/pentest/real/zap_real.json`); no `gate-c`/`gate-d` tag created. Provide that count to close the gates.
+- Gate C and Gate D human verification closed on 2026-12-28 (15 findings, 52 evidence items, 0 skipped, status ok); no `gate-c`/`gate-d` tags were created per instruction.
 - Gate E live verification is blocked: credentials were exposed in the conversation, and the requested Cloud result fields were blank. Revoke/rotate the Groq API key and app passcode, store replacements only in the Cloud secrets manager, then complete every human verification field. Do not create `gate-e` until all checks pass and a secret scan confirms no credential exposure.
 
 ## Handoff block (agent fills when stopping mid-task or >70% context)
