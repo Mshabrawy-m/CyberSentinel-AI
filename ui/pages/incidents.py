@@ -9,6 +9,7 @@ from core.repositories.session import session_repository
 from modules.alerts import group_alerts
 from modules.incidents import IncidentService
 from ui.components import data_table, empty_state, evidence_ref, page_header, severity_chip
+from ui.validation import validation_message
 
 page_header(
     "Incidents",
@@ -37,16 +38,16 @@ if alerts:
             st.subheader("Create from an alert group")
             group_id = st.selectbox("Alert group", list(group_by_id), key="incident-source-group")
             title = st.text_input(
-                "Incident title", value="", max_chars=160, key="incident-create-title"
+                "Incident title *", value="", max_chars=160, key="incident-create-title"
             )
-            actor = st.text_input("Analyst", value="analyst", key="incident-create-actor")
+            actor = st.text_input("Analyst *", value="analyst", key="incident-create-actor")
             if st.form_submit_button("Create incident"):
                 try:
                     service.create_from_group(group_by_id[group_id], title=title, actor=actor)
                     st.success("Incident created from the selected alert group.")
                     st.rerun()
                 except (ValueError, ValidationError) as exc:
-                    st.error(str(exc))
+                    st.error(validation_message(exc))
     else:
         st.caption("No alert group has both a source IP and an asset binding.")
     with st.form("incident-create-from-alerts"):
@@ -55,10 +56,10 @@ if alerts:
             "Alerts", sorted(alert.id for alert in alerts), key="incident-selected-alerts"
         )
         selected_title = st.text_input(
-            "Selected-alert incident title", max_chars=160, key="incident-selected-title"
+            "Selected-alert incident title *", max_chars=160, key="incident-selected-title"
         )
         selected_actor = st.text_input(
-            "Analyst", value="analyst", key="incident-selected-actor"
+            "Analyst *", value="analyst", key="incident-selected-actor"
         )
         if st.form_submit_button("Create from selected alerts"):
             try:
@@ -68,7 +69,7 @@ if alerts:
                 st.success("Incident created from the selected alerts.")
                 st.rerun()
             except (ValueError, ValidationError) as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
 else:
     empty_state(
         "No alerts are available. Import logs and run detection before creating an incident."
@@ -128,14 +129,14 @@ if allowed:
                 st.success(f"Incident status changed to {target.value}.")
                 st.rerun()
             except (ValueError, ValidationError) as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
 
 with st.form(f"incident-note-{incident.id}"):
     note_actor = st.text_input(
-        "Note author", value="analyst", key=f"incident-note-actor-{incident.id}"
+        "Note author *", value="analyst", key=f"incident-note-actor-{incident.id}"
     )
     note_body = st.text_area(
-        "Analyst note", max_chars=1000, key=f"incident-note-body-{incident.id}"
+        "Analyst note *", max_chars=1000, key=f"incident-note-body-{incident.id}"
     )
     if st.form_submit_button("Add analyst note"):
         try:
@@ -143,7 +144,7 @@ with st.form(f"incident-note-{incident.id}"):
             st.success("Analyst note added to the incident timeline.")
             st.rerun()
         except (ValueError, ValidationError) as exc:
-            st.error(str(exc))
+            st.error(validation_message(exc))
 
 st.subheader("Timeline")
 timeline = service.timeline(incident.id)

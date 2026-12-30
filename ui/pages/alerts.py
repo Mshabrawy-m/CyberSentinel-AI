@@ -16,6 +16,7 @@ from ui.components import (
     provenance_label,
     severity_chip,
 )
+from ui.validation import validation_message
 
 page_header(
     "Alerts",
@@ -182,10 +183,10 @@ else:
                 format_func=lambda value: value.value.replace("_", " ").capitalize(),
                 key=f"alert-triage-status-{alert.id}",
             )
-            actor = st.text_input("Analyst", value="analyst", key=f"alert-actor-{alert.id}")
-            note = st.text_input("Audit note", key=f"alert-note-{alert.id}")
+            actor = st.text_input("Analyst *", value="analyst", key=f"alert-actor-{alert.id}")
+            note = st.text_input("Audit note *", key=f"alert-note-{alert.id}")
             reason = st.text_input(
-                "Reason (required for false positive)", key=f"alert-reason-{alert.id}"
+                "Reason * (required for false positive)", key=f"alert-reason-{alert.id}"
             )
             if st.form_submit_button("Save triage"):
                 try:
@@ -199,7 +200,7 @@ else:
                     st.success(f"Alert status changed to {target_status.value}.")
                     st.rerun()
                 except (ValueError, ValidationError) as exc:
-                    st.error(str(exc))
+                    st.error(validation_message(exc))
     else:
         st.caption("This alert status is terminal under the current transition table.")
 
@@ -212,10 +213,12 @@ else:
             key=f"alert-severity-{alert.id}",
         )
         severity_actor = st.text_input(
-            "Analyst for severity override", value="analyst", key=f"alert-severity-actor-{alert.id}"
+            "Analyst for severity override *",
+            value="analyst",
+            key=f"alert-severity-actor-{alert.id}",
         )
         severity_reason = st.text_input(
-            "Severity override reason", key=f"alert-severity-reason-{alert.id}"
+            "Severity override reason *", key=f"alert-severity-reason-{alert.id}"
         )
         if st.form_submit_button("Save severity override"):
             try:
@@ -231,4 +234,4 @@ else:
                     st.success("Analyst severity override saved.")
                     st.rerun()
             except (ValueError, ValidationError) as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))

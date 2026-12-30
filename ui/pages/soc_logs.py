@@ -12,6 +12,7 @@ from modules.soc.event_store import PROJECT_EVENT_CAP, EventLimitError, EventSto
 from modules.soc.parsers.common import EventImportResult, invalid_report_csv
 from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
+from ui.validation import validation_message
 
 _PENDING_KEY = "soc.pending.import"
 _FIELDS = (
@@ -116,7 +117,7 @@ else:
             try:
                 columns = service.columns(raw, log_format)
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
             saved = service.field_mapping(project_id, log_format)
             st.caption("Map source columns to normalized event fields. Timestamp is required.")
             for field in _FIELDS:
@@ -140,7 +141,7 @@ else:
                     service.save_field_mapping(project_id, log_format, mapping)
                     st.success("Log field mapping saved for this project and format.")
                 except ValueError as exc:
-                    st.error(f"Mapping was not saved: {exc}")
+                    st.error(f"Mapping was not saved: {validation_message(exc)}")
 
         project = project_repo.get(project_id)
         timezone_name = project.timezone if project is not None else "UTC"
@@ -238,7 +239,7 @@ else:
                     f"events = {estimate.projected_total:,}. No events will be imported."
                 )
             for error in preview.errors:
-                st.error(error)
+                st.error(validation_message(error))
             report = preview.invalid_report
             if report is not None and report.skipped:
                 st.subheader("Invalid-row report")
@@ -317,6 +318,6 @@ else:
                         )
                         st.rerun()
                     except EventLimitError as exc:
-                        st.error(str(exc))
+                        st.error(validation_message(exc))
                     except ValueError as exc:
-                        st.error(f"Events were not imported: {exc}")
+                        st.error(f"Events were not imported: {validation_message(exc)}")

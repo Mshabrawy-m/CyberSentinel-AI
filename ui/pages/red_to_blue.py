@@ -29,6 +29,7 @@ from ui.components import (
     provenance_label,
 )
 from ui.theme.tokens import CORRELATION_STATE_COLORS
+from ui.validation import validation_message
 
 page_header(
     "Red-to-Blue", "Compare assessment findings with asset-bound SOC evidence.", key="red-to-blue"
@@ -112,7 +113,7 @@ with st.expander("Set scan time"):
         scan_clock = st.time_input(
             "Scan time (UTC)", value=finding.scan_at.time() if finding.scan_at else time(0)
         )
-        scan_actor = st.text_input("Analyst name", value="analyst", key="scan-time-actor")
+        scan_actor = st.text_input("Analyst name *", value="analyst", key="scan-time-actor")
         if st.form_submit_button("Save scan time"):
             try:
                 if scan_date is None:
@@ -122,7 +123,7 @@ with st.expander("Set scan time"):
                 )
                 st.rerun()
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
 
 st.subheader("Source coverage")
 source_coverage = coverage[finding.id]
@@ -177,8 +178,8 @@ can_approve = (
 st.subheader("Analyst decision")
 if result.state == CorrelationState.CONFIRMED or can_approve:
     with st.form(f"correlation-decision-{result.id}"):
-        actor = st.text_input("Analyst name", value="analyst", key="correlation-actor")
-        note = st.text_input("Decision reason", key="correlation-reason")
+        actor = st.text_input("Analyst name *", value="analyst", key="correlation-actor")
+        note = st.text_input("Decision reason *", key="correlation-reason")
         revoke = result.state == CorrelationState.CONFIRMED
         if st.form_submit_button("Revoke approval" if revoke else "Approve confirmation"):
             try:
@@ -193,6 +194,6 @@ if result.state == CorrelationState.CONFIRMED or can_approve:
                     service.approve(result.id, actor=actor, note=note)
                 st.rerun()
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
 else:
     st.caption("Confirmation requires a score of at least 80 and a direct indicator.")

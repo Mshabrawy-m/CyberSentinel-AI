@@ -40,6 +40,7 @@ from modules.alerts import AlertGroup, group_alerts
 from modules.soc.event_store import EventStore
 from ui.components import empty_state, evidence_ref, page_header, provenance_label
 from ui.components.recorded_agents import render_recorded_agent_samples
+from ui.validation import validation_message
 
 _AGENT_LABELS = {
     "analyst": "Analyst",
@@ -232,7 +233,7 @@ if st.button("Run", type="primary", key="agents-run", disabled=not can_run):
         else:
             st.error(f"AI unavailable or output rejected: {', '.join(outcome.flags)}")
     except ValueError as exc:
-        st.error(f"Analysis could not run: {exc}")
+        st.error(f"Analysis could not run: {validation_message(exc)}")
 
 def _render_review_panel(run_records) -> None:
     completed = [
@@ -285,8 +286,8 @@ def _render_review_panel(run_records) -> None:
             st.subheader("Edited output")
             st.json(json.loads(run.reviewed_output))
     with st.form(f"agent-review-form-{run.id}"):
-        reviewer = st.text_input("Analyst name", value="analyst", key=f"reviewer-{run.id}")
-        note = st.text_input("Review note (required)", key=f"review-note-{run.id}")
+        reviewer = st.text_input("Analyst name *", value="analyst", key=f"reviewer-{run.id}")
+        note = st.text_input("Review note *", key=f"review-note-{run.id}")
         edited = st.text_area(
             "Edited output JSON", value=run.reviewed_output or run.output or "",
             height=220, key=f"review-json-{run.id}",
@@ -316,7 +317,7 @@ def _render_review_panel(run_records) -> None:
                 st.success(f"Agent output {chosen.value}.")
                 st.rerun()
             except ValueError as exc:
-                st.error(str(exc))
+                st.error(validation_message(exc))
 
 
 _render_review_panel(run_records)

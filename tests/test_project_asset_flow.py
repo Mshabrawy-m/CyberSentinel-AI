@@ -14,12 +14,12 @@ def test_create_project_then_add_and_list_asset():
 
     app.switch_page("ui/pages/assets.py").run(timeout=10)
     app.text_input[0].set_value("Flow web")
-    app.text_input[1].set_value("web")
+    app.selectbox(key="asset-type").select("web application")
     app.text_area[0].set_value("192.0.2.30")
     app.text_area[1].set_value("flow.example.test")
-    app.text_input[2].set_value("https://flow.example.test")
+    app.text_input[1].set_value("https://flow.example.test")
     app.checkbox[0].check()
-    app.text_input[3].set_value("Approved test scope")
+    app.text_input[2].set_value("Approved test scope")
     app.form_submit_button[0].click().run(timeout=10)
 
     assert not app.exception

@@ -1,20 +1,32 @@
 import pandas as pd
 import streamlit as st
+from pydantic import ValidationError
 
 from core.models import (
     Alert,
     Asset,
     AuditLog,
     Correlation,
+    Evidence,
     Finding,
+    ImportFieldMapping,
     ImportHistory,
     Incident,
+    LogFieldMapping,
     Project,
     SecurityEvent,
 )
 from core.repositories.session import session_repository
+from modules.assets.service import AssetService
+from modules.demo.service import DemoDatasetService
+from modules.import_history.service import ImportHistoryService
 from modules.overview import build_overview
+from modules.pentest.service import PentestImportService
+from modules.projects.service import ProjectService
+from modules.soc.event_store import EventStore
+from modules.soc.service import SocLogService
 from ui.components import data_table, empty_state, kpi_strip, page_header
+from ui.validation import validation_message
 
 page_header(
     "Overview",
@@ -61,6 +73,41 @@ if not projects:
         label="Create a project",
         icon=":material/folder:",
     )
+    if st.button("Load demo dataset", key="overview-load-demo"):
+        try:
+            project_repo = session_repository(Project)
+            asset_repo = session_repository(Asset)
+            audit_repo = session_repository(AuditLog)
+            history_service = ImportHistoryService(session_repository(ImportHistory))
+            pentest_import_service = PentestImportService(
+                projects=project_repo,
+                assets=asset_repo,
+                findings=session_repository(Finding),
+                evidence=session_repository(Evidence),
+                audit=audit_repo,
+                import_history=history_service,
+                field_mappings=session_repository(ImportFieldMapping),
+            )
+            demo_service = DemoDatasetService(
+                ProjectService(project_repo, asset_repo, audit_repo),
+                AssetService(project_repo, asset_repo, audit_repo),
+                pentest_import_service,
+                SocLogService(
+                    projects=project_repo,
+                    assets=asset_repo,
+                    field_mappings=session_repository(LogFieldMapping),
+                    event_store=EventStore(session_repository(SecurityEvent)),
+                    audit_logs=audit_repo,
+                ),
+            )
+            loaded = demo_service.load()
+            st.success(
+                f"Loaded clearly labeled synthetic demo data into {loaded.project.name} "
+                f"({loaded.finding_count} scanner findings, {loaded.event_count:,} log events)."
+            )
+            st.rerun()
+        except (ValidationError, ValueError) as exc:
+            st.error(f"Demo dataset was not loaded: {validation_message(exc)}")
     st.stop()
 
 projects.sort(key=lambda project: (project.name.casefold(), project.id))

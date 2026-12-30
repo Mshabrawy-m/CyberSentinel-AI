@@ -18,6 +18,7 @@ from ui.components import (
     provenance_label,
     severity_chip,
 )
+from ui.validation import validation_message
 
 page_header(
     "Detections",
@@ -129,7 +130,7 @@ else:
             del frame
             release_memory()
         except ValueError as exc:
-            st.error(str(exc))
+            st.error(validation_message(exc))
 
 result = st.session_state.get("detection.last_result")
 if result is not None:

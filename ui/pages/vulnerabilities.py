@@ -15,6 +15,7 @@ from ui.components import (
     page_header,
     severity_chip,
 )
+from ui.validation import validation_message
 
 _KIND_LABELS = {
     "All": "All reported kinds",
@@ -217,11 +218,11 @@ else:
                 key=f"vuln-new-status-{finding.id}",
             )
             actor = st.text_input(
-                "Analyst", value="workspace user", key=f"vuln-actor-{finding.id}"
+                "Analyst *", value="workspace user", key=f"vuln-actor-{finding.id}"
             )
-            note = st.text_area("Audit note", key=f"vuln-note-{finding.id}")
+            note = st.text_area("Audit note *", key=f"vuln-note-{finding.id}")
             reason = st.text_input(
-                "Reason for accepted risk or false positive",
+                "Reason * for accepted risk or false positive",
                 key=f"vuln-reason-{finding.id}",
             )
             submitted = st.form_submit_button("Save status change", type="primary")
@@ -237,4 +238,4 @@ else:
                 st.success("Finding status updated and audit entry recorded.")
                 st.rerun()
             except ValueError as exc:
-                st.error(f"Status was not changed: {exc}")
+                st.error(f"Status was not changed: {validation_message(exc)}")
