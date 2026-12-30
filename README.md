@@ -55,14 +55,22 @@ Deploy the GitHub `main` branch to Streamlit Community Cloud, select Python 3.12
 
 ## Screenshots
 
-Capture these only after human visual review; no screenshots are included yet:
+Screenshots are generated locally by `tools/capture_screenshots.py` (DEV-ONLY Playwright; not a runtime dependency). Install Chromium and run the script from the project root:
 
-- Overview: empty workspace and loaded demo with counts.
-- Pentest and SOC Logs: import preview and validation result.
-- Detections, Alerts, and Incidents: evidence-linked review flow.
-- Red-to-Blue: corroborated versus analyst-approved confirmed states.
-- Reports: Full and Share-safe export controls.
-- Settings: AI consent off and Diagnostics.
+```powershell
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m playwright install chromium
+python tools\capture_screenshots.py
+```
+
+The script starts a temporary local Streamlit server with the passcode gate disabled, loads the demo dataset, and writes full-page PNGs for every registered page to `docs/screenshots/` at 1440x900 (`<page>-desktop.png`) and 390x844 (`<page>-mobile.png`). Run it only on synthetic or sanitized data and review the output before publication.
+
+![Overview](docs/screenshots/overview-desktop.png)
+
+![Red-to-Blue](docs/screenshots/red-to-blue-desktop.png)
+
+![Vulnerabilities](docs/screenshots/vulnerabilities-desktop.png)
 
 ## Bundled data and attribution
 
