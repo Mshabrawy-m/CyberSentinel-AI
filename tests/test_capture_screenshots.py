@@ -8,6 +8,7 @@ from tools.capture_screenshots import (
     exit_code,
     format_report,
     is_blank_body,
+    page_target_url,
     registered_pages,
     screenshot_filename,
     screenshot_path,
@@ -33,6 +34,15 @@ def test_build_page_url_handles_trailing_slashes():
     )
     assert build_page_url("http://127.0.0.1:8501", "overview") == (
         "http://127.0.0.1:8501/overview"
+    )
+
+
+def test_page_target_url_maps_default_page_to_root():
+    assert page_target_url("http://127.0.0.1:8501/", "overview", "overview") == (
+        "http://127.0.0.1:8501/"
+    )
+    assert page_target_url("http://127.0.0.1:8501", "red-to-blue", "overview") == (
+        "http://127.0.0.1:8501/red-to-blue"
     )
 
 

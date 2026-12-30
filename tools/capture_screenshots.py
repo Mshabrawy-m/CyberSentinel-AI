@@ -81,6 +81,13 @@ def build_page_url(base_url: str, url_path: str) -> str:
     return f"{base_url.rstrip('/')}/{url_path.strip('/')}"
 
 
+def page_target_url(base_url: str, url_path: str, default_url_path: str) -> str:
+    """Return the URL Streamlit uses for a page; its first registered page lives at root."""
+    if url_path == default_url_path:
+        return f"{base_url.rstrip('/')}/"
+    return build_page_url(base_url, url_path)
+
+
 def screenshot_filename(url_path: str, viewport: str) -> str:
     """Return the deterministic screenshot filename for a page and viewport."""
     slug = url_path.strip("/").replace("/", "-")
@@ -192,6 +199,7 @@ def capture_all(
     output_dir.mkdir(parents=True, exist_ok=True)
     results: list[CaptureResult] = []
 
+    default_url_path = pages[0].url_path
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         try:
@@ -199,36 +207,64 @@ def capture_all(
                 viewport={"width": sizes["desktop"][0], "height": sizes["desktop"][1]}
             )
             try:
-                page = context.new_page()
-                page.goto(
-                    build_page_url(base_url, pages[0].url_path), wait_until="domcontentloaded"
+                setup_page = context.new_page()
+                setup_page.goto(
+                    page_target_url(base_url, default_url_path, default_url_path),
+                    wait_until="domcontentloaded",
                 )
-                _wait_until_idle(page)
-                page.get_by_role("button", name="Load demo dataset").first.click()
-                _wait_until_idle(page)
+                _wait_until_idle(setup_page)
+                setup_page.get_by_role("button", name="Load demo dataset").first.click()
+                _wait_until_idle(setup_page)
+                setup_page.close()
 
                 for viewport_name, (width, height) in sizes.items():
-                    page.set_viewport_size({"width": width, "height": height})
-                    for spec in pages:
-                        response = page.goto(
-                            build_page_url(base_url, spec.url_path), wait_until="domcontentloaded"
-                        )
-                        _wait_until_idle(page)
-                        _trigger_primary_actions(page, spec.url_path)
-                        _wait_until_idle(page)
-                        exception_text = _exception_text(page)
-                        body_text = page.locator("body").inner_text()
-                        blank = is_blank_body(body_text)
-                        target = screenshot_path(output_dir, spec.url_path, viewport_name)
-                        page.screenshot(path=str(target), full_page=True)
-                        results.append(
-                            CaptureResult(
-                                page=f"{spec.url_path}-{viewport_name}",
-                                status=response.status if response else None,
-                                exception=exception_text,
-                                blank=blank,
+                    page = context.new_page()
+                    try:
+                        page.set_viewport_size({"width": width, "height": height})
+                        page.set_default_timeout(15_000)
+                        for spec in pages:
+                            label = f"{spec.url_path}-{viewport_name}"
+                            status: int | None = None
+                            exception_text = ""
+                            blank = False
+                            try:
+                                target_url = page_target_url(
+                                    base_url, spec.url_path, default_url_path
+                                )
+                                response = None
+                                for _ in range(2):
+                                    try:
+                                        response = page.goto(
+                                            target_url,
+                                            wait_until="domcontentloaded",
+                                            timeout=45_000,
+                                        )
+                                        break
+                                    except Exception:
+                                        if _ == 1:
+                                            raise
+                                status = response.status if response else None
+                                _wait_until_idle(page)
+                                _trigger_primary_actions(page, spec.url_path)
+                                _wait_until_idle(page)
+                                exception_text = _exception_text(page)
+                                body_text = page.locator("body").inner_text()
+                                blank = is_blank_body(body_text)
+                                target = screenshot_path(output_dir, spec.url_path, viewport_name)
+                                page.screenshot(path=str(target), full_page=True, timeout=20_000)
+                            except Exception as exc:  # report the page and continue
+                                exception_text = exception_text or " ".join(str(exc).split())[:300]
+                            results.append(
+                                CaptureResult(
+                                    page=label,
+                                    status=status,
+                                    exception=exception_text,
+                                    blank=blank,
+                                )
                             )
-                        )
+                            print(f"captured {label}", flush=True)
+                    finally:
+                        page.close()
             finally:
                 context.close()
         finally:
@@ -236,13 +272,25 @@ def capture_all(
     return results
 
 
-def _wait_until_idle(page: object, timeout: float = 30.0) -> None:
-    page.wait_for_function(  # type: ignore[attr-defined]
-        "selector => !document.querySelector(selector)",
-        arg=_RUNNING_SELECTOR,
-        timeout=timeout * 1000,
-    )
-    page.wait_for_load_state("networkidle")  # type: ignore[attr-defined]
+def _wait_until_idle(page: object, timeout: float = 45.0) -> None:
+    ready = """selector => {
+        const text = document.body?.innerText || "";
+        return !document.querySelector(selector)
+            && !text.includes("Please wait...")
+            && (text.includes("Passcode gate is off")
+                || text.includes("Passcode required")
+                || text.includes("Data is not saved on the server"));
+    }"""
+    for _ in range(2):
+        try:
+            page.wait_for_function(  # type: ignore[attr-defined]
+                ready, arg=_RUNNING_SELECTOR, timeout=timeout * 1000
+            )
+            break
+        except Exception:  # one retry when the local Streamlit server is slow
+            if _ == 1:
+                raise
+    page.wait_for_timeout(300)  # type: ignore[attr-defined]
 
 
 def _exception_text(page: object) -> str:
