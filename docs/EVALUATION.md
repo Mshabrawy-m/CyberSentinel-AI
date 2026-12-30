@@ -1,8 +1,8 @@
 # Evaluation
 
-**Evaluation date:** 2026-12-20  
-**Code under evaluation:** `e6e635a` (evaluators and local benchmarks ran against this commit)  
-**Scope:** deterministic detection and correlation, FakeProvider safeguards, and local resource checks. No live service or production traffic was evaluated.
+**Evaluation date:** 2026-12-20 (detection, correlation, local performance); 2026-12-22 (Cloud load tests); 2026-12-27/28 (real ZAP validation and human Gate C/D evidence)  
+**Code under evaluation:** `e6e635a` (evaluators and local benchmarks); `7c122ad` (documentation refresh)  
+**Scope:** deterministic detection and correlation, FakeProvider safeguards, local and measured Cloud resource checks, and real-format ZAP parser validation. No live service traffic, real internet target, or live Groq call was evaluated.
 
 ## Method and datasets
 
@@ -100,7 +100,25 @@ All timings below are local measurements, not Cloud service-level claims. The ma
 | CLF median | Median elapsed / peak | 19.867 s / 209.1 MiB |
 | Detection, 50,000 synthetic events and 12 rules | Elapsed / `tracemalloc` peak / alerts | 3.666 s / 7.9 MiB / 13 |
 | Demo report PDF, AppTest-loaded demo project | Render time / output | 0.166 s / 174,443 bytes (170.4 KiB) |
-| Streamlit Community Cloud | RAM and response time | PENDING: Settings > Diagnostics load test; human measurement required |
+
+### Measured Cloud load tests (Settings > Diagnostics)
+
+Human-supplied readings recorded in [ADR-001](ADR-001-platform-limits.md) on Streamlit Community Cloud after the memory optimization, using 50,000 benign synthetic CLF rows through the production CLF parser and detection engine:
+
+| Run | RSS before | RSS after detection / peak | RSS after cleanup | Parse | Detection | Alerts |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 — fresh process | 200,800 KiB | 565,556 KiB | 506,332 KiB | 5.597 s | 1.006 s | 0 |
+| 2 — same process, demo loaded | 508,720 KiB | 788,280 KiB | 690,552 KiB | 5.804 s | 1.002 s | 0 |
+
+The app survived a peak of 788,280 KiB (about 769.8 MiB); the upper bound of the Cloud provider's memory limit remains **unknown**. These RSS readings are observations, not a verified provider limit; the 50,000-event project cap was retained because the margin to the internal 800 MiB target is thin.
+
+## Real ZAP 2.17.1 parser validation
+
+Sanitized exports from a passive ZAP 2.17.1 scan of a local synthetic target (`tests/fixtures/pentest/real/zap_real.json` and `zap_real.xml`) were parsed by both production parsers with `ImportStatus.OK`, **0 errors**, **0 skipped**, **15 alerts**, and **52 instances / 52 evidence items**. The 15 alerts normalize to **12 vulnerabilities and 3 observations** (`FindingKind.OBSERVATION` for ZAP riskcode 0 / informational alerts); observations carry evidence and their own report/filter section and are excluded from vulnerability counts, priority KPI, and correlation.
+
+JSON and XML outputs are equivalent on dedup keys, titles, descriptions, `kind`, severity, base score, CWE lists, and evidence excerpts, and neither fixture contains local filesystem paths. The existing `MAX_FIELD_LENGTH=4096` cap truncated 2 long descriptions/excerpts; no safety cap was weakened. The human Gate C/D check on the deployed Cloud app reported the same import result: 15 findings, 52 evidence items, 0 skipped, status ok.
+
+**ZAP parsers were validated on real ZAP output from a local synthetic target, not on an internet application.** Validation against an authorized real internet application remains pending.
 
 ## Qualitative comparison
 
@@ -114,7 +132,7 @@ This table compares documented scope, not product quality. Sources were checked 
 
 ## Threats to validity and limitations
 
-Both detection datasets are authored, synthetic, and small; their labels and rule scenarios may share assumptions. The holdout is independent of the v2 scenario construction but is still self-authored and only 147 events. Zero false positives in these fixtures does not establish a production false-positive rate. Correlation scores are heuristics, not probabilities; scenario success does not establish real-world exploit detection. No real-world traffic, adversarial ML evaluation, or live LLM/Groq quality evaluation was conducted. Cloud memory and latency remain unmeasured pending the Settings > Diagnostics human check.
+Both detection datasets are authored, synthetic, and small; their labels and rule scenarios may share assumptions. The holdout is independent of the v2 scenario construction but is still self-authored and only 147 events. Zero false positives in these fixtures does not establish a production false-positive rate. Correlation scores are heuristics, not probabilities; scenario success does not establish real-world exploit detection. The ZAP parsers were validated on real ZAP output from a local synthetic target, not on an internet application. The Cloud load-test RSS readings are observations on one deployment, not a documented provider limit. No real-world traffic, adversarial ML evaluation, or live LLM/Groq quality evaluation was conducted.
 
 ## Related work
 
