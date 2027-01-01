@@ -1,11 +1,11 @@
-import streamlit as st
+﻿import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from core.repositories.session import ai_enabled
 from ui.auth_gate import render_passcode_gate
 from ui.theme.styles import load_styles
 
-st.set_page_config(layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(layout="wide", initial_sidebar_state="auto")
 
 try:
     configured_passcode = st.secrets.get("APP_PASSCODE")
@@ -143,3 +143,4 @@ with st.container(horizontal=True, gap="medium"):
 if ai_enabled():
     st.caption("AI is on. Redacted evidence summaries may be sent to Groq.")
 page.run()
+
