@@ -23,3 +23,10 @@ def test_sidebar_toggle_not_hidden_by_css():
     assert "collapsedControl" not in combined
     assert "stExpandSidebarButton" not in combined
     assert "stSidebarCollapseButton" not in combined
+
+def test_typography_scale_h1_and_subtitle():
+    css = (ROOT / "ui" / "theme" / "styles.css").read_text(encoding="utf-8")
+    assert "h1 { font-size: 24px; }" in css
+    assert "font-weight: 600;" in css
+    assert ".cs-page-subtitle" in css
+    assert "font-size: 15px;" in css

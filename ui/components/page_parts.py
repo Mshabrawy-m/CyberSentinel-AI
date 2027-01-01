@@ -46,7 +46,10 @@ def page_header(
     title_column, action_column = st.columns([5, 1], vertical_alignment="top")
     with title_column:
         st.title(title)
-        st.caption(purpose)
+        st.markdown(
+            f'<p class="cs-page-subtitle">{escape(purpose)}</p>',
+            unsafe_allow_html=True,
+        )
         render_notice_strip()
     with action_column:
         if action_label is None:

@@ -186,7 +186,7 @@ def test_every_navigation_page_renders_without_exceptions():
         assert [element.value for element in app.title] == [title]
         captions = [element.value for element in app.caption]
         markdown = [element.value for element in app.markdown]
-        assert purpose in captions
+        assert any(purpose in value for value in markdown)
         assert next_step in captions
         assert any(DATA_BANNER in value for value in markdown)
         assert any(SAFETY_BANNER in value for value in markdown)
