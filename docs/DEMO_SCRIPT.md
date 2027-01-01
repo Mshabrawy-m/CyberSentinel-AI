@@ -3,7 +3,9 @@
 ## Before you start
 
 - Sign in with the app passcode if the gate is shown (the passcode is configured outside the repository; never store or display it).
-- If memory looks high on Streamlit Community Cloud, use the app menu > **Manage app** > **Reboot app**, then reopen the app.
+- Project data lives only in the current browser session. **Never refresh the browser or open a page by URL during the demo** — that starts a new session and loses the loaded data. Navigate only with the sidebar links.
+- Right after loading the demo, click **Assess > Projects > Export project bundle** and save the file. Know how to restore it with **Import project bundle** followed by **Import bundle** on the same page if the session is lost.
+- If memory looks high on Streamlit Community Cloud, use the app menu > **Manage app** > **Reboot app**, then reopen the app and re-import the saved bundle.
 - Load the demo only once per session. Use synthetic or sanitized data only.
 
 ## Story
