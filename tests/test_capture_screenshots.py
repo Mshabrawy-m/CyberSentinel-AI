@@ -4,6 +4,7 @@ from pathlib import Path
 
 from tools.capture_screenshots import (
     CaptureResult,
+    _is_busy_body,
     build_page_url,
     demo_empty_state_issue,
     exit_code,
@@ -95,6 +96,13 @@ def test_is_blank_body():
     assert is_blank_body("")
     assert is_blank_body("Please wait...")
     assert not is_blank_body("Overview evidence and missing data")
+
+
+def test_is_busy_body_detects_in_progress_reruns():
+    assert _is_busy_body("Overview evidence", running_widgets=1)
+    assert _is_busy_body("Running enabled rules…")
+    assert _is_busy_body("Please wait...")
+    assert not _is_busy_body("Detection run complete", running_widgets=0)
 
 
 def test_playwright_is_dev_only():

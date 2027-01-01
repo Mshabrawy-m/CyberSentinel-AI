@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import ast
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -36,6 +37,9 @@ _EXCEPTION_SELECTOR = '[data-testid="stException"], .stException'
 _RUNNING_SELECTOR = '[data-testid="stStatusWidget"], .stStatusWidget'
 _SIDEBAR_NAV = '[data-testid="stSidebarNav"]'
 _SIDEBAR_EXPAND = '[data-testid="collapsedControl"], [data-testid="stExpandSidebarButton"]'
+_SIDEBAR_COLLAPSE = '[data-testid="stSidebarCollapseButton"]'
+_NAV_MORE = re.compile(r"View \d+ more")
+_BUSY_MARKERS = ("Please wait...", "Loading...", "Running enabled rules")
 
 # Empty-state texts that must NOT remain visible after demo load + primary action.
 DEMO_EMPTY_STATE_MARKERS: dict[str, tuple[str, ...]] = {
@@ -208,6 +212,11 @@ def wait_for_health(base_url: str, timeout: float = 90.0) -> None:
     raise TimeoutError(f"Streamlit did not become healthy at {url}")
 
 
+def _is_busy_body(text: str, running_widgets: int = 0) -> bool:
+    """Detect an in-progress Streamlit rerun or still-loading body."""
+    return running_widgets > 0 or any(marker in text for marker in _BUSY_MARKERS)
+
+
 def _trigger_primary_actions(page: object, url_path: str) -> None:
     actions = {
         "detections": "Run detection",
@@ -218,6 +227,7 @@ def _trigger_primary_actions(page: object, url_path: str) -> None:
         button = page.get_by_role("button", name=label).first  # type: ignore[attr-defined]
         if button.count():  # type: ignore[attr-defined]
             button.click()  # type: ignore[attr-defined]
+            page.wait_for_timeout(300)  # type: ignore[attr-defined]  # let the rerun start
 
 
 def _ensure_sidebar_open(page: object) -> None:
@@ -230,13 +240,32 @@ def _ensure_sidebar_open(page: object) -> None:
         page.wait_for_timeout(300)  # type: ignore[attr-defined]
 
 
+def _expand_full_navigation(page: object) -> None:
+    """Reveal all registered pages hidden behind Streamlit's 'View N more' button."""
+    more = page.get_by_role("button", name=_NAV_MORE)  # type: ignore[attr-defined]
+    if more.count():
+        more.first.click()
+        page.wait_for_timeout(300)  # type: ignore[attr-defined]
+
+
+def _dismiss_mobile_sidebar(page: object) -> None:
+    """Close the mobile sidebar overlay so main-page controls stay clickable."""
+    collapse = page.locator(_SIDEBAR_COLLAPSE)  # type: ignore[attr-defined]
+    if collapse.count() and collapse.first.is_visible():
+        collapse.first.click()
+        page.wait_for_timeout(300)  # type: ignore[attr-defined]
+
+
 def _navigate_to_page(page: object, spec: PageSpec) -> None:
     """Navigate by sidebar click so Streamlit session state is preserved."""
     _ensure_sidebar_open(page)
+    _expand_full_navigation(page)
     link = page.locator(_SIDEBAR_NAV).get_by_role("link", name=spec.title, exact=True)  # type: ignore[attr-defined]
     if link.count() == 0:
         link = page.get_by_role("link", name=spec.title, exact=True)  # type: ignore[attr-defined]
     link.first.click()
+    _wait_until_idle(page)
+    _dismiss_mobile_sidebar(page)
 
 
 def capture_all(
@@ -328,24 +357,28 @@ def capture_all(
 
 
 def _wait_until_idle(page: object, timeout: float = 45.0) -> None:
-    ready = """selector => {
-        const text = document.body?.innerText || "";
-        return !document.querySelector(selector)
-            && !text.includes("Please wait...")
-            && (text.includes("Passcode gate is off")
-                || text.includes("Passcode required")
-                || text.includes("Data is not saved on the server"));
-    }"""
-    for _ in range(2):
-        try:
-            page.wait_for_function(  # type: ignore[attr-defined]
-                ready, arg=_RUNNING_SELECTOR, timeout=timeout * 1000
-            )
-            break
-        except Exception:  # one retry when the local Streamlit server is slow
-            if _ == 1:
-                raise
-    page.wait_for_timeout(300)  # type: ignore[attr-defined]
+    """Wait for a completed rerun with a stable body (not just the first idle frame)."""
+    deadline = time.monotonic() + timeout
+    stable_checks = 0
+    last_text = ""
+    while time.monotonic() < deadline:
+        page.wait_for_timeout(250)  # type: ignore[attr-defined]
+        text = page.locator("body").inner_text()  # type: ignore[attr-defined]
+        running_widgets = page.locator(_RUNNING_SELECTOR).count()  # type: ignore[attr-defined]
+        ready = (
+            "Passcode gate is off" in text
+            or "Passcode required" in text
+            or "Data is not saved on the server" in text
+        )
+        if _is_busy_body(text, running_widgets) or len(text.strip()) < 10 or not ready:
+            stable_checks = 0
+            last_text = ""
+            continue
+        stable_checks = stable_checks + 1 if text == last_text else 0
+        last_text = text
+        if stable_checks >= 3:
+            return
+    raise TimeoutError("Streamlit did not settle into a stable idle state")
 
 
 def _exception_text(page: object) -> str:
