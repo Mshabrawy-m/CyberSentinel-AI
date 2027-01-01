@@ -134,3 +134,20 @@ hr {
   line-height: 1.5;
   margin: 0 0 4px 0;
 }
+
+.cs-wordmark {
+  padding: 4px 0 10px 0;
+}
+
+.cs-wordmark-name {
+  color: var(--cs-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cs-wordmark-tagline {
+  color: var(--cs-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}

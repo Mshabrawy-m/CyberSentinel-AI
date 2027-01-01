@@ -1,7 +1,6 @@
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from core.repositories.session import ai_enabled
 from ui.auth_gate import render_passcode_gate
 from ui.theme.styles import load_styles
 
@@ -20,6 +19,13 @@ if passcode_configured:
         st.stop()
 
 load_styles()
+
+with st.sidebar:
+    st.markdown(
+        '<div class="cs-wordmark"><div class="cs-wordmark-name">CyberSentinel AI</div>'
+        '<div class="cs-wordmark-tagline">Evidence-based security analysis</div></div>',
+        unsafe_allow_html=True,
+    )
 
 pages = {
     "Assess": [
@@ -55,7 +61,7 @@ pages = {
             "ui/pages/vulnerabilities.py",
             title="Vulnerabilities",
             url_path="vulnerabilities",
-            icon=":material/warning:",
+            icon=":material/bug_report:",
             help="Review normalized vulnerability findings and remediation priority.",
         ),
     ],
@@ -71,7 +77,7 @@ pages = {
             "ui/pages/detections.py",
             title="Detections",
             url_path="detections",
-            icon=":material/query_stats:",
+            icon=":material/radar:",
             help="Run deterministic rules against normalized events.",
         ),
         st.Page(
@@ -85,7 +91,7 @@ pages = {
             "ui/pages/incidents.py",
             title="Incidents",
             url_path="incidents",
-            icon=":material/warning:",
+            icon=":material/assignment_turned_in:",
             help="Group related alerts into a reviewable incident timeline.",
         ),
     ],
@@ -108,7 +114,7 @@ pages = {
             "ui/pages/ai_agents.py",
             title="AI Agents",
             url_path="ai-agents",
-            icon=":material/query_stats:",
+            icon=":material/smart_toy:",
             help="Request optional analysis grounded in imported evidence.",
         ),
     ],
