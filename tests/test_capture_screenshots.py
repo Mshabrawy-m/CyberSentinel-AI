@@ -1,4 +1,4 @@
-﻿"""Pure unit tests for the DEV-ONLY screenshot capture tool."""
+"""Pure unit tests for the DEV-ONLY screenshot capture tool."""
 
 from pathlib import Path
 

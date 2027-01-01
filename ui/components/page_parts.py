@@ -7,9 +7,29 @@ from html import escape
 import streamlit as st
 
 from core.models import CorrelationState
+from core.repositories.session import ai_enabled
 from ui.theme.tokens import CORRELATION_STATE_COLORS
 
 _CSS_KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _notice_strip_text() -> str:
+    parts = []
+    if not st.session_state.get("app.passcode_configured", False):
+        parts.append("Passcode gate is off.")
+    parts.append("Data is not saved on the server. Export your project bundle.")
+    parts.append("Use synthetic or sanitized data only.")
+    if ai_enabled():
+        parts.append("AI is on. Redacted evidence summaries may be sent to Groq.")
+    return "  ".join(parts)
+
+
+def render_notice_strip() -> None:
+    """Render the single quiet workspace notice strip."""
+    st.markdown(
+        f'<div class="cs-notice-strip">{escape(_notice_strip_text())}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def page_header(
@@ -27,6 +47,7 @@ def page_header(
     with title_column:
         st.title(title)
         st.caption(purpose)
+        render_notice_strip()
     with action_column:
         if action_label is None:
             st.empty()
@@ -67,10 +88,10 @@ def provenance_label(
     if not _CSS_KEY.fullmatch(key):
         raise ValueError("key must contain lowercase letters, digits, and hyphens")
     if ai_generated:
-        label = f"AI-generated · {detail}"
+        label = f"AI-generated A� {detail}"
         container_key = f"provenance-ai-{key}"
     else:
-        label = f"Deterministic · {detail}"
+        label = f"Deterministic A� {detail}"
         container_key = f"provenance-deterministic-{key}"
     with st.container(key=container_key):
         if ai_generated:

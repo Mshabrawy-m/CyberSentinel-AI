@@ -1,4 +1,4 @@
-﻿import streamlit as st
+import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from core.repositories.session import ai_enabled
@@ -12,11 +12,12 @@ try:
 except StreamlitSecretNotFoundError:
     configured_passcode = None
 
-if isinstance(configured_passcode, str) and configured_passcode:
+passcode_configured = isinstance(configured_passcode, str) and bool(configured_passcode)
+st.session_state["app.passcode_configured"] = passcode_configured
+
+if passcode_configured:
     if not render_passcode_gate(configured_passcode):
         st.stop()
-else:
-    st.caption("Passcode gate is off (no APP_PASSCODE configured)")
 
 load_styles()
 
@@ -136,11 +137,4 @@ pages = {
     ],
 }
 
-page = st.navigation(pages, position="sidebar")
-with st.container(horizontal=True, gap="medium"):
-    st.caption("Data is not saved on the server. Export your project bundle.")
-    st.caption("Use synthetic or sanitized data only.")
-if ai_enabled():
-    st.caption("AI is on. Redacted evidence summaries may be sent to Groq.")
-page.run()
-
+st.navigation(pages, position="sidebar").run()

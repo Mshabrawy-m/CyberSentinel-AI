@@ -1,4 +1,4 @@
-﻿"""Regression tests for app shell layout decisions."""
+"""Regression tests for app shell layout decisions."""
 
 from pathlib import Path
 

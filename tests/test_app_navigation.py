@@ -1,4 +1,4 @@
-import ast
+﻿import ast
 import re
 from pathlib import Path
 
@@ -167,8 +167,9 @@ def _smoke_all_pages(app):
         app.switch_page(page_file).run(timeout=15)
         assert not app.exception, (page_file, [item.message for item in app.exception])
         assert [element.value for element in app.title] == [title]
-        assert DATA_BANNER in [element.value for element in app.caption]
-        assert SAFETY_BANNER in [element.value for element in app.caption]
+        markdown = [element.value for element in app.markdown]
+        assert any(DATA_BANNER in value for value in markdown)
+        assert any(SAFETY_BANNER in value for value in markdown)
         if title == "AI Agents":
             assert any(item.value.startswith("AI is off.") for item in app.info)
         _assert_honest_render(app)
@@ -184,10 +185,11 @@ def test_every_navigation_page_renders_without_exceptions():
         assert not app.exception, (page_file, [item.message for item in app.exception])
         assert [element.value for element in app.title] == [title]
         captions = [element.value for element in app.caption]
+        markdown = [element.value for element in app.markdown]
         assert purpose in captions
         assert next_step in captions
-        assert DATA_BANNER in captions
-        assert SAFETY_BANNER in captions
+        assert any(DATA_BANNER in value for value in markdown)
+        assert any(SAFETY_BANNER in value for value in markdown)
         _assert_honest_render(app)
         if title == "Projects":
             assert len(app.download_button) == 1
