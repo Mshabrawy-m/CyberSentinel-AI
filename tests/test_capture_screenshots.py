@@ -1,10 +1,11 @@
-"""Pure unit tests for the DEV-ONLY screenshot capture tool."""
+﻿"""Pure unit tests for the DEV-ONLY screenshot capture tool."""
 
 from pathlib import Path
 
 from tools.capture_screenshots import (
     CaptureResult,
     build_page_url,
+    demo_empty_state_issue,
     exit_code,
     format_report,
     is_blank_body,
@@ -65,6 +66,17 @@ def test_exit_code_logic():
     assert exit_code([CaptureResult(page="bad-mobile", status=500)]) == 1
 
 
+def test_demo_empty_state_issue_detects_missing_demo_data():
+    assert demo_empty_state_issue("overview", "Overview\nNo project exists. Create a project")
+    assert demo_empty_state_issue("alerts", "Alerts\nNo alerts are available. Import logs")
+    assert demo_empty_state_issue(
+        "red-to-blue",
+        "Red-to-Blue\nNo correlation can be assessed. Import a finding",
+    )
+    assert demo_empty_state_issue("vulnerabilities", "Vulnerabilities\nSome text") == ""
+    assert demo_empty_state_issue("settings", "No project exists.") == ""
+
+
 def test_format_report_includes_exception_and_blank_marker():
     report = format_report(
         [
@@ -75,7 +87,7 @@ def test_format_report_includes_exception_and_blank_marker():
     )
     assert "| page | status | exception |" in report
     assert "| overview-desktop | 200 |  |" in report
-    assert "Traceback \\| line 1" in report
+    assert 'Traceback \\| line 1' in report
     assert "blank body" in report
 
 
@@ -90,3 +102,4 @@ def test_playwright_is_dev_only():
     dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8").lower()
     assert "playwright" not in prod
     assert "playwright==" in dev
+

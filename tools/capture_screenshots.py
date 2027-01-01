@@ -34,6 +34,33 @@ VIEWPORTS = {"desktop": (1440, 900), "mobile": (390, 844)}
 
 _EXCEPTION_SELECTOR = '[data-testid="stException"], .stException'
 _RUNNING_SELECTOR = '[data-testid="stStatusWidget"], .stStatusWidget'
+_SIDEBAR_NAV = '[data-testid="stSidebarNav"]'
+_SIDEBAR_EXPAND = '[data-testid="collapsedControl"], [data-testid="stExpandSidebarButton"]'
+
+# Empty-state texts that must NOT remain visible after demo load + primary action.
+DEMO_EMPTY_STATE_MARKERS: dict[str, tuple[str, ...]] = {
+    "overview": ("No project exists.",),
+    "projects": ("No project exists.",),
+    "assets": ("No project exists.", "No asset is registered in this project."),
+    "pentest": ("No project exists.", "No asset belongs to this project."),
+    "vulnerabilities": ("No findings available.",),
+    "soc-logs": ("No project exists.", "No security events available."),
+    "detections": ("No project is available.", "No normalized events are bound to this project."),
+    "alerts": ("No alerts are available.",),
+    "incidents": ("No alerts are available.", "No project data is available."),
+    "mitre": ("No ATT&CK technique mappings are available for the current evidence yet.",),
+    "red-to-blue": (
+        "No correlation can be assessed.",
+        "No findings are available for this project.",
+    ),
+    "ai-agents": (
+        "No project data is available. Load or import evidence before requesting analysis.",
+    ),
+    "reports": (
+        "No projects are available. Create or import a project before generating a report.",
+    ),
+    "audit-log": ("No audit entries exist.",),
+}
 
 
 @dataclass(frozen=True)
@@ -102,6 +129,14 @@ def is_blank_body(text: str) -> bool:
     """Detect an empty or still-loading Streamlit body."""
     cleaned = text.strip()
     return not cleaned or cleaned in {"Please wait...", "Loading..."} or len(cleaned) < 10
+
+
+def demo_empty_state_issue(url_path: str, body_text: str) -> str:
+    """Return a failure message when demo data should be visible but an empty state remains."""
+    for marker in DEMO_EMPTY_STATE_MARKERS.get(url_path, ()):
+        if marker in body_text:
+            return f"demo data missing: found empty-state text {marker!r}"
+    return ""
 
 
 def exit_code(results: Sequence[CaptureResult]) -> int:
@@ -185,6 +220,25 @@ def _trigger_primary_actions(page: object, url_path: str) -> None:
             button.click()  # type: ignore[attr-defined]
 
 
+def _ensure_sidebar_open(page: object) -> None:
+    nav = page.locator(_SIDEBAR_NAV)  # type: ignore[attr-defined]
+    if nav.count() and nav.first.is_visible():
+        return
+    expand = page.locator(_SIDEBAR_EXPAND)  # type: ignore[attr-defined]
+    if expand.count():
+        expand.first.click()
+        page.wait_for_timeout(300)  # type: ignore[attr-defined]
+
+
+def _navigate_to_page(page: object, spec: PageSpec) -> None:
+    """Navigate by sidebar click so Streamlit session state is preserved."""
+    _ensure_sidebar_open(page)
+    link = page.locator(_SIDEBAR_NAV).get_by_role("link", name=spec.title, exact=True)  # type: ignore[attr-defined]
+    if link.count() == 0:
+        link = page.get_by_role("link", name=spec.title, exact=True)  # type: ignore[attr-defined]
+    link.first.click()
+
+
 def capture_all(
     *,
     base_url: str,
@@ -192,7 +246,7 @@ def capture_all(
     output_dir: Path = SCREENSHOTS_DIR,
     viewports: dict[str, tuple[int, int]] | None = None,
 ) -> list[CaptureResult]:
-    """Load the demo dataset and capture every registered page at each viewport."""
+    """Load demo data once, then capture every page via sidebar navigation."""
     from playwright.sync_api import sync_playwright
 
     sizes = viewports or VIEWPORTS
@@ -207,53 +261,54 @@ def capture_all(
                 viewport={"width": sizes["desktop"][0], "height": sizes["desktop"][1]}
             )
             try:
-                setup_page = context.new_page()
-                setup_page.goto(
-                    page_target_url(base_url, default_url_path, default_url_path),
-                    wait_until="domcontentloaded",
-                )
-                _wait_until_idle(setup_page)
-                setup_page.get_by_role("button", name="Load demo dataset").first.click()
-                _wait_until_idle(setup_page)
-                setup_page.close()
+                page = context.new_page()
+                try:
+                    page.set_default_timeout(15_000)
+                    # First load only: goto establishes the session.
+                    page.goto(
+                        page_target_url(base_url, default_url_path, default_url_path),
+                        wait_until="domcontentloaded",
+                    )
+                    _wait_until_idle(page)
+                    _ensure_sidebar_open(page)
+                    # Load demo via sidebar navigation to Projects (same session).
+                    projects = next((p for p in pages if p.url_path == "projects"), None)
+                    if projects is not None:
+                        _navigate_to_page(page, projects)
+                        _wait_until_idle(page)
+                    page.get_by_role("button", name="Load demo dataset").first.click()
+                    _wait_until_idle(page)
 
-                for viewport_name, (width, height) in sizes.items():
-                    page = context.new_page()
-                    try:
+                    for viewport_name, (width, height) in sizes.items():
                         page.set_viewport_size({"width": width, "height": height})
-                        page.set_default_timeout(15_000)
                         for spec in pages:
                             label = f"{spec.url_path}-{viewport_name}"
-                            status: int | None = None
+                            status: int | None = 200
                             exception_text = ""
                             blank = False
                             try:
-                                target_url = page_target_url(
-                                    base_url, spec.url_path, default_url_path
-                                )
-                                response = None
-                                for _ in range(2):
+                                for attempt in range(2):
                                     try:
-                                        response = page.goto(
-                                            target_url,
-                                            wait_until="domcontentloaded",
-                                            timeout=45_000,
-                                        )
+                                        _navigate_to_page(page, spec)
+                                        _wait_until_idle(page)
+                                        _trigger_primary_actions(page, spec.url_path)
+                                        _wait_until_idle(page)
                                         break
                                     except Exception:
-                                        if _ == 1:
+                                        if attempt == 1:
                                             raise
-                                status = response.status if response else None
-                                _wait_until_idle(page)
-                                _trigger_primary_actions(page, spec.url_path)
-                                _wait_until_idle(page)
-                                exception_text = _exception_text(page)
                                 body_text = page.locator("body").inner_text()
+                                exception_text = _exception_text(page)
                                 blank = is_blank_body(body_text)
+                                if not exception_text:
+                                    exception_text = demo_empty_state_issue(
+                                        spec.url_path, body_text
+                                    )
                                 target = screenshot_path(output_dir, spec.url_path, viewport_name)
                                 page.screenshot(path=str(target), full_page=True, timeout=20_000)
                             except Exception as exc:  # report the page and continue
                                 exception_text = exception_text or " ".join(str(exc).split())[:300]
+                                status = None
                             results.append(
                                 CaptureResult(
                                     page=label,
@@ -263,8 +318,8 @@ def capture_all(
                                 )
                             )
                             print(f"captured {label}", flush=True)
-                    finally:
-                        page.close()
+                finally:
+                    page.close()
             finally:
                 context.close()
         finally:
