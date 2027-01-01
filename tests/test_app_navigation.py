@@ -11,7 +11,7 @@ PAGES = [
         "ui/pages/overview.py",
         "Overview",
         "Check what evidence is available, what remains missing, and where visibility is limited.",
-        "No project exists. Create a project and define its authorized assets to begin.",
+        "Sections",
     ),
     (
         "ui/pages/projects.py",

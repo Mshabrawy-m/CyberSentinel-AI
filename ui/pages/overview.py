@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import streamlit as st
 from pydantic import ValidationError
 
@@ -33,6 +33,81 @@ page_header(
     "Check what evidence is available, what remains missing, and where visibility is limited.",
     key="overview",
 )
+
+projects = session_repository(Project).list()
+if not projects:
+    with st.container(border=True):
+        st.markdown("**Start here**")
+        st.markdown("1. Create a project\n2. Add an asset\n3. Import a report")
+        if st.button("Load demo dataset", key="overview-load-demo", type="primary"):
+            try:
+                project_repo = session_repository(Project)
+                asset_repo = session_repository(Asset)
+                audit_repo = session_repository(AuditLog)
+                history_service = ImportHistoryService(session_repository(ImportHistory))
+                pentest_import_service = PentestImportService(
+                    projects=project_repo,
+                    assets=asset_repo,
+                    findings=session_repository(Finding),
+                    evidence=session_repository(Evidence),
+                    audit=audit_repo,
+                    import_history=history_service,
+                    field_mappings=session_repository(ImportFieldMapping),
+                )
+                demo_service = DemoDatasetService(
+                    ProjectService(project_repo, asset_repo, audit_repo),
+                    AssetService(project_repo, asset_repo, audit_repo),
+                    pentest_import_service,
+                    SocLogService(
+                        projects=project_repo,
+                        assets=asset_repo,
+                        field_mappings=session_repository(LogFieldMapping),
+                        event_store=EventStore(session_repository(SecurityEvent)),
+                        audit_logs=audit_repo,
+                    ),
+                )
+                loaded = demo_service.load()
+                st.success(
+                    f"Loaded clearly labeled synthetic demo data into {loaded.project.name} "
+                    f"({loaded.finding_count} scanner findings, {loaded.event_count:,} log events)."
+                )
+                st.rerun()
+            except (ValidationError, ValueError) as exc:
+                st.error(f"Demo dataset was not loaded: {validation_message(exc)}")
+        st.page_link("ui/pages/projects.py", label="Create a project")
+    st.caption("Sections")
+    navigation_groups = {
+        "Assess": (
+            ("Projects", "ui/pages/projects.py"),
+            ("Assets", "ui/pages/assets.py"),
+            ("Pentest", "ui/pages/pentest.py"),
+            ("Vulnerabilities", "ui/pages/vulnerabilities.py"),
+        ),
+        "Detect": (
+            ("SOC Logs", "ui/pages/soc_logs.py"),
+            ("Detections", "ui/pages/detections.py"),
+            ("Alerts", "ui/pages/alerts.py"),
+            ("Incidents", "ui/pages/incidents.py"),
+        ),
+        "Analyze": (
+            ("MITRE", "ui/pages/mitre.py"),
+            ("Red-to-Blue", "ui/pages/red_to_blue.py"),
+            ("AI Agents", "ui/pages/ai_agents.py"),
+        ),
+        "Output": (
+            ("Reports", "ui/pages/reports.py"),
+            ("Settings", "ui/pages/settings.py"),
+            ("Audit Log", "ui/pages/audit_log.py"),
+        ),
+    }
+    columns = st.columns(len(navigation_groups))
+    for column, (group, links) in zip(columns, navigation_groups.items(), strict=True):
+        with column:
+            st.caption(group)
+            for label, page_path in links:
+                st.page_link(page_path, label=label)
+    st.stop()
+
 with st.expander("Go to", expanded=False):
     navigation_groups = {
         "Assess": (
@@ -64,51 +139,6 @@ with st.expander("Go to", expanded=False):
             st.caption(group)
             for label, page_path in links:
                 st.page_link(page_path, label=label)
-
-projects = session_repository(Project).list()
-if not projects:
-    empty_state("No project exists. Create a project and define its authorized assets to begin.")
-    st.page_link(
-        "ui/pages/projects.py",
-        label="Create a project",
-        icon=":material/folder:",
-    )
-    if st.button("Load demo dataset", key="overview-load-demo"):
-        try:
-            project_repo = session_repository(Project)
-            asset_repo = session_repository(Asset)
-            audit_repo = session_repository(AuditLog)
-            history_service = ImportHistoryService(session_repository(ImportHistory))
-            pentest_import_service = PentestImportService(
-                projects=project_repo,
-                assets=asset_repo,
-                findings=session_repository(Finding),
-                evidence=session_repository(Evidence),
-                audit=audit_repo,
-                import_history=history_service,
-                field_mappings=session_repository(ImportFieldMapping),
-            )
-            demo_service = DemoDatasetService(
-                ProjectService(project_repo, asset_repo, audit_repo),
-                AssetService(project_repo, asset_repo, audit_repo),
-                pentest_import_service,
-                SocLogService(
-                    projects=project_repo,
-                    assets=asset_repo,
-                    field_mappings=session_repository(LogFieldMapping),
-                    event_store=EventStore(session_repository(SecurityEvent)),
-                    audit_logs=audit_repo,
-                ),
-            )
-            loaded = demo_service.load()
-            st.success(
-                f"Loaded clearly labeled synthetic demo data into {loaded.project.name} "
-                f"({loaded.finding_count} scanner findings, {loaded.event_count:,} log events)."
-            )
-            st.rerun()
-        except (ValidationError, ValueError) as exc:
-            st.error(f"Demo dataset was not loaded: {validation_message(exc)}")
-    st.stop()
 
 projects.sort(key=lambda project: (project.name.casefold(), project.id))
 project_names = {project.id: project.name for project in projects}
@@ -181,7 +211,7 @@ if snapshot.recent_audit:
                     "Timestamp UTC": item.timestamp.strftime("%Y-%m-%d %H:%M:%S UTC"),
                     "Actor": item.actor,
                     "Action": item.action,
-                    "Entity ID": item.entity_id or "—",
+                    "Entity ID": item.entity_id or "-",
                     "Integrity": item.integrity_status,
                 }
                 for item in snapshot.recent_audit
