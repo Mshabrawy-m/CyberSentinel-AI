@@ -34,7 +34,10 @@ def test_settings_requires_consent_and_never_displays_key():
     _assert_secret_absent(secret, result_text)
     _assert_secret_absent(secret, str(app.session_state.to_dict()))
     app.switch_page("ui/pages/overview.py").run(timeout=10)
-    assert any(item.value.startswith("AI is on.") for item in app.caption)
+    assert any(
+        "AI is on. Redacted evidence summaries may be sent to Groq." in item.value
+        for item in app.markdown
+    )
     app.switch_page("ui/pages/settings.py").run(timeout=10)
     app.checkbox(key="settings-ai-consent").uncheck().run(timeout=10)
     assert not app.exception

@@ -91,10 +91,10 @@ def provenance_label(
     if not _CSS_KEY.fullmatch(key):
         raise ValueError("key must contain lowercase letters, digits, and hyphens")
     if ai_generated:
-        label = f"AI-generated A� {detail}"
+        label = f"AI-generated · {detail}"
         container_key = f"provenance-ai-{key}"
     else:
-        label = f"Deterministic A� {detail}"
+        label = f"Deterministic · {detail}"
         container_key = f"provenance-deterministic-{key}"
     with st.container(key=container_key):
         if ai_generated:

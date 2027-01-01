@@ -1,5 +1,6 @@
 """AppTest mapped log import flow with preview-before-confirm."""
 
+from datetime import datetime
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -75,7 +76,7 @@ def test_soc_auth_log_asks_for_year_and_previews_parsed_ssh_events():
     app.switch_page("ui/pages/soc_logs.py").run(timeout=10)
     app.selectbox(key="soc-format").select("Linux auth.log").run(timeout=10)
     app.file_uploader(key="soc-upload").upload("auth.log", DEMO_AUTH.read_bytes()).run(timeout=10)
-    assert app.number_input(key="soc-auth-year").value == 2026
+    assert app.number_input(key="soc-auth-year").value == datetime.now().year
     app.button(key="soc-parse").click().run(timeout=10)
     assert not app.exception
     assert len(app.dataframe[0].value) == 100  # Preview intentionally caps rendered rows.
